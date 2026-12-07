@@ -403,6 +403,16 @@ class _Body extends StatelessWidget {
             children: [Text('Online payment is not available right now.')],
           ),
         BillSection(booking: booking),
+        if (booking.payment != null && booking.amountPaid > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: OutlinedButton.icon(
+              key: const ValueKey('view-invoice'),
+              onPressed: () => context.push(AppRoutes.bookingInvoice(booking.id)),
+              icon: const Icon(Icons.receipt_long_outlined),
+              label: const Text('View invoice'),
+            ),
+          ),
       ],
     );
   }

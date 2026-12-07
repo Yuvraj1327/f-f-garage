@@ -11,7 +11,7 @@ void main() {
         (tester) async {
       useTallScreen(tester);
       await customerHarness().pump(tester);
-      await tapText(tester, 'Browse services');
+      await openServices(tester);
       expect(find.byKey(const ValueKey('cart-bar')), findsNothing);
 
       await tapText(tester, 'Service Packages');
@@ -29,7 +29,7 @@ void main() {
         (tester) async {
       useTallScreen(tester);
       await customerHarness().pump(tester);
-      await tapText(tester, 'Browse services');
+      await openServices(tester);
       await tapText(tester, 'Service Packages');
       await tapText(tester, 'General Service');
       await tapKey(tester, 'book-p1');
@@ -47,7 +47,7 @@ void main() {
     testWidgets('removing the service empties the cart', (tester) async {
       useTallScreen(tester);
       await customerHarness().pump(tester);
-      await tapText(tester, 'Browse services');
+      await openServices(tester);
       await tapText(tester, 'Service Packages');
       await tapText(tester, 'General Service');
       await tapKey(tester, 'book-p1');
@@ -59,12 +59,29 @@ void main() {
           findsOneWidget);
     });
 
+    testWidgets('Confirm and pay creates the booking and opens the payment',
+        (tester) async {
+      useTallScreen(tester);
+      final harness = customerHarness();
+      await harness.pump(tester);
+      await startBooking(tester);
+      await fillAddress(tester);
+      await tapButton(tester, 'Continue');
+      goTo(tester, AppRoutes.checkout);
+      await tester.pumpAndSettle();
+
+      await tapKey(tester, 'confirm-booking');
+      expect(harness.bookingRepo.creates, hasLength(1));
+      expect(find.text('Payment'), findsWidgets);
+      expect(find.byKey(const ValueKey('pay-now')), findsOneWidget);
+    });
+
     testWidgets('checkout shows the estimate and the 20% advance, and asks '
         'for a location before it can be confirmed', (tester) async {
       useTallScreen(tester);
       final harness = customerHarness();
       await harness.pump(tester);
-      await tapText(tester, 'Browse services');
+      await openServices(tester);
       await tapText(tester, 'Service Packages');
       await tapText(tester, 'General Service');
       await tapKey(tester, 'book-p1');

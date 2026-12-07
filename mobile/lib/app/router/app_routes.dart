@@ -11,16 +11,27 @@ abstract final class AppRoutes {
   static const String driverLogin = '/driver-login';
   static const String adminLogin = '/admin-login';
   static const String profile = '/profile';
+  static const String profileEdit = '/profile/edit';
+  static const String paymentHistory = '/profile/payments';
+  static const String invoices = '/profile/payments?view=invoices';
+  static const String addresses = '/profile/addresses';
+  static const String offers = '/profile/offers';
+  static const String faqs = '/profile/faqs';
 
   // Settings: one screen for every role, plus its pages.
   static const String settings = '/settings';
   static const String settingsPassword = '/settings/password';
   static const String settingsAbout = '/settings/about';
   static const String settingsPrivacy = '/settings/privacy';
+  static const String settingsTerms = '/settings/terms';
+  static const String settingsRefundPolicy = '/settings/refund-policy';
 
   /// Garage name, phone, email, ... (administrators only).
   static const String settingsGarage = '/settings/garage';
   static const String support = '/support';
+
+  /// Support screen opened to report a problem with the app or a service.
+  static const String reportIssue = '/support?report=1';
 
   /// Support screen opened from a booking, so the message can quote its code.
   static String supportForBooking(String code) =>
@@ -30,6 +41,9 @@ abstract final class AppRoutes {
   static const String customerHome = '/home';
   static const String browseServices = '/home/services';
   static String serviceDetail(String id) => '/home/services/$id';
+
+  /// The Services tab opened on one tab (a [CatalogTab] api value, e.g. 'package').
+  static String servicesTab(String tab) => '/home/services?tab=$tab';
 
   // Booking flow (a customer chooses a package first, then these three steps)
   static const String cart = '/home/cart';
@@ -43,6 +57,7 @@ abstract final class AppRoutes {
   static String booking(String id) => '/home/bookings/$id';
   static String bookingEdit(String id) => '/home/bookings/$id/edit';
   static String bookingPay(String id) => '/home/bookings/$id/pay';
+  static String bookingInvoice(String id) => '/home/bookings/$id/invoice';
 
   /// Full-screen map where the customer pins the service location. Returns a
   /// `PickedLocation` (and takes the starting `MapPoint` as `extra`).
@@ -54,6 +69,8 @@ abstract final class AppRoutes {
   static const String vehicles = '/home/vehicles';
   static const String vehicleNew = '/home/vehicles/new';
   static String vehicleEdit(String id) => '/home/vehicles/$id/edit';
+  static String vehicleHistory(String id) => '/home/vehicles/$id/history';
+  static const String reminders = '/home/vehicles/reminders';
 
   // Driver area: everything under /driver
   static const String driverHome = '/driver';

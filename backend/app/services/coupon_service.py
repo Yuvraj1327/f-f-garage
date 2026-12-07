@@ -14,6 +14,7 @@ from app.core.errors import NotFoundError, UnprocessableError
 from app.db.coupon_repository import CouponRepository
 from app.domain import billing
 from app.schemas.coupon import CouponCreate, CouponOut, CouponRecord, CouponUpdate
+from app.schemas.experience import AvailableCouponOut
 from app.schemas.profile import ProfileOut
 
 logger = logging.getLogger(__name__)
@@ -62,6 +63,24 @@ class CouponService:
         if discount <= 0:
             raise UnprocessableError("This coupon does not apply to this order")
         return coupon, discount
+
+    def available_for(self, customer_id: UUID) -> list[AvailableCouponOut]:
+        """Coupons this customer could still use: active, not expired, not used up. The
+        discount itself is only ever worked out by `apply` for a real order."""
+        now = self._clock()
+        shown: list[AvailableCouponOut] = []
+        totals = self._coupons.usage_counts()
+        for coupon in self._coupons.list_all():
+            if not coupon.is_active:
+                continue
+            if coupon.ends_at is not None and now > coupon.ends_at:
+                continue
+            if coupon.usage_limit is not None and totals.get(coupon.id, 0) >= coupon.usage_limit:
+                continue
+            if self._coupons.usage(coupon.id, customer_id) >= coupon.per_customer_limit:
+                continue
+            shown.append(AvailableCouponOut(**coupon.model_dump()))
+        return shown
 
     # ---- Admin ---------------------------------------------------------------------------
     def list_all(self) -> list[CouponOut]:

@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/booking_journey.dart';
+import '../support/fakes.dart' show forbiddenError, networkError;
 import '../support/fakes_driver.dart';
 import '../support/fakes_garage.dart';
 import '../support/pump_app.dart';
@@ -32,6 +33,12 @@ Brightness _brightness(WidgetTester tester) =>
 
 Future<void> _openSettings(WidgetTester tester) async {
   final bottom = find.byKey(const ValueKey('nav-settings'));
+  if (bottom.evaluate().isEmpty &&
+      find.byKey(const ValueKey('nav-profile')).evaluate().isNotEmpty) {
+    // Customers: Settings lives inside the Profile tab.
+    await openProfileItem(tester, 'profile-theme');
+    return;
+  }
   // Admins have the sidebar instead of a bottom bar.
   await tester.tap(bottom.evaluate().isNotEmpty
       ? bottom
@@ -45,7 +52,7 @@ void main() {
       List<String> labels(UserRole r) =>
           navItemsFor(r).map((i) => i.label).toList();
       expect(labels(UserRole.customer),
-          ['Home', 'My Bookings', 'Support', 'Settings']);
+          ['Home', 'Services', 'My Bookings', 'My Garage', 'Profile']);
       expect(labels(UserRole.driver),
           ['My Jobs', 'History', 'Earnings', 'Settings']);
       expect(labels(UserRole.admin), isEmpty,
@@ -55,7 +62,7 @@ void main() {
     testWidgets('customer bar', (tester) async {
       await AppHarness(role: UserRole.customer).pump(tester);
       expect(_navLabels(tester),
-          ['Home', 'My Bookings', 'Support', 'Settings']);
+          ['Home', 'Services', 'My Bookings', 'My Garage', 'Profile']);
     });
 
     testWidgets('driver bar moves between jobs, history, earnings, settings',

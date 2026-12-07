@@ -63,6 +63,10 @@ class _VehicleFormState extends ConsumerState<_VehicleForm> {
   late final _model = TextEditingController(text: widget.existing?.model ?? '');
   late final _nickname =
       TextEditingController(text: widget.existing?.nickname ?? '');
+  late final _year = TextEditingController(
+    text: widget.existing?.manufacturingYear?.toString() ?? '',
+  );
+  late bool _makeDefault = widget.existing?.isDefault ?? false;
   bool _busy = false;
   String? _error;
 
@@ -130,7 +134,7 @@ class _VehicleFormState extends ConsumerState<_VehicleForm> {
 
   @override
   void dispose() {
-    for (final c in [_registration, _make, _model, _nickname]) {
+    for (final c in [_registration, _make, _model, _nickname, _year]) {
       c.dispose();
     }
     super.dispose();
@@ -146,8 +150,9 @@ class _VehicleFormState extends ConsumerState<_VehicleForm> {
     final registration = normalizeRegistration(_registration.text)!;
     final make = _make.text.trim();
     final model = _model.text.trim();
+    final year = int.tryParse(_year.text.trim());
     try {
-      final Vehicle saved;
+      Vehicle saved;
       if (widget.existing == null) {
         saved = await repo.add(
           type: _type,
@@ -155,6 +160,8 @@ class _VehicleFormState extends ConsumerState<_VehicleForm> {
           make: make,
           model: model,
           nickname: _nickname.text,
+          manufacturingYear: year,
+          makeDefault: _makeDefault,
         );
         // A newly added vehicle becomes the one to service.
         await ref.read(selectedVehicleIdProvider.notifier).select(saved.id);
@@ -166,7 +173,11 @@ class _VehicleFormState extends ConsumerState<_VehicleForm> {
           make: make,
           model: model,
           nickname: _nickname.text,
+          manufacturingYear: year,
         );
+        if (_makeDefault && !widget.existing!.isDefault) {
+          saved = await repo.setDefault(saved.id);
+        }
       }
       ref.invalidate(vehiclesProvider);
       if (mounted) Navigator.of(context).pop(saved);
@@ -339,6 +350,29 @@ class _VehicleFormState extends ConsumerState<_VehicleForm> {
             ),
           const SizedBox(height: 16),
           TextFormField(
+            key: const ValueKey('vehicle-year'),
+            controller: _year,
+            enabled: !_busy,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.next,
+            maxLength: 4,
+            validator: (v) {
+              final text = (v ?? '').trim();
+              if (text.isEmpty) return null;
+              final year = int.tryParse(text);
+              final max = DateTime.now().year + 1;
+              return (year == null || year < 1980 || year > max)
+                  ? 'Enter a year between 1980 and $max'
+                  : null;
+            },
+            decoration: const InputDecoration(
+              labelText: 'Manufacturing year (optional)',
+              hintText: '2021',
+              counterText: '',
+            ),
+          ),
+          const SizedBox(height: 16),
+          TextFormField(
             key: const ValueKey('vehicle-nickname'),
             controller: _nickname,
             enabled: !_busy,
@@ -350,6 +384,15 @@ class _VehicleFormState extends ConsumerState<_VehicleForm> {
               hintText: 'My daily ride',
             ),
           ),
+          if (!(widget.existing?.isDefault ?? false))
+            SwitchListTile(
+              key: const ValueKey('vehicle-default'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Use as my default vehicle'),
+              subtitle: const Text('Selected first when you book'),
+              value: _makeDefault,
+              onChanged: _busy ? null : (v) => setState(() => _makeDefault = v),
+            ),
           const SizedBox(height: 8),
           Card(
             child: ListTile(

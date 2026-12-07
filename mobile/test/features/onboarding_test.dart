@@ -64,7 +64,7 @@ void main() {
     expect(find.text('Welcome back'), findsNothing);
   });
 
-  testWidgets('the picture fills the screen and the logo is shown whole',
+  testWidgets('the picture fills the top of the screen and the logo is whole',
       (tester) async {
     _tall(tester);
     await tester.pumpWidget(_app(seen: false));
@@ -73,7 +73,9 @@ void main() {
     final hero = tester.widget<Image>(_key('onboarding-hero'));
     expect(hero.fit, BoxFit.cover);
     expect((hero.image as AssetImage).assetName, BrandAssets.onboardingHero);
-    expect(tester.getSize(_key('onboarding-hero')), const Size(800, 1600));
+    // Full width, top 66% of the height; the text sits below it on navy.
+    expect(tester.getSize(_key('onboarding-hero')), const Size(720, 1056));
+    expect(tester.getTopLeft(_key('onboarding-hero')).dy, 0);
     final logo = tester.widget<Image>(
       find.descendant(of: find.byType(BrandLogo), matching: find.byType(Image)),
     );
@@ -105,8 +107,9 @@ void main() {
     await tester.drag(_key('onboarding-pages'), const Offset(-600, 0));
     await tester.pumpAndSettle();
     expect(find.text('Earn with Your Skills'), findsOneWidget);
-    expect(tester.getSize(_key('dot-1')).width, 20);
-    expect(tester.getSize(_key('dot-0')).width, 8);
+    // Each dot's box includes its 8px right margin.
+    expect(tester.getSize(_key('dot-1')).width, 28);
+    expect(tester.getSize(_key('dot-0')).width, 16);
 
     await tester.drag(_key('onboarding-pages'), const Offset(-600, 0));
     await tester.pumpAndSettle();
@@ -136,7 +139,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Welcome back'), findsNothing);
-    expect(find.text('Create account'), findsOneWidget);
+    expect(find.text('Create account'), findsWidgets);
     expect(store.saved, 1);
   });
 

@@ -28,14 +28,17 @@ final selectedVehicleIdProvider =
   SelectedVehicleController.new,
 );
 
-/// The vehicle to use: the chosen one if it still exists, else the first saved
-/// one, else null. Null while loading or if the list cannot be loaded.
+/// The vehicle to use: the chosen one if it still exists, else the customer's
+/// default vehicle, else the first saved one, else null. Null while loading or if the list cannot be loaded.
 final selectedVehicleProvider = Provider.autoDispose<Vehicle?>((ref) {
   final vehicles = ref.watch(vehiclesProvider).valueOrNull;
   if (vehicles == null || vehicles.isEmpty) return null;
   final id = ref.watch(selectedVehicleIdProvider);
   for (final vehicle in vehicles) {
     if (vehicle.id == id) return vehicle;
+  }
+  for (final vehicle in vehicles) {
+    if (vehicle.isDefault) return vehicle;
   }
   return vehicles.first;
 });

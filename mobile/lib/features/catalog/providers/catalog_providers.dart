@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/preferences/app_preferences.dart';
 import '../../../data/models/catalog.dart';
 import '../../../data/models/enums.dart';
 import '../../../data/providers/data_providers.dart';
@@ -49,3 +50,28 @@ final catalogVehicleTypeProvider = Provider.autoDispose<VehicleType>((ref) {
   if (override != null) return override;
   return ref.watch(selectedVehicleProvider)?.type ?? VehicleType.scooter;
 });
+
+/// The services the customer opened most recently (newest first, kept on this
+/// phone). Only ids are stored; the names and prices always come from the
+/// catalogue, so a service that was switched off simply drops out of the list.
+class RecentlyViewedController extends Notifier<List<String>> {
+  static const String key = 'recent_services';
+  static const int limit = 8;
+
+  @override
+  List<String> build() {
+    final raw = ref.watch(preferencesStoreProvider).getString(key) ?? '';
+    return raw.isEmpty ? const [] : raw.split(',');
+  }
+
+  Future<void> add(String id) async {
+    if (state.isNotEmpty && state.first == id) return;
+    state = [id, ...state.where((e) => e != id)].take(limit).toList();
+    await ref.read(preferencesStoreProvider).setString(key, state.join(','));
+  }
+}
+
+final recentlyViewedProvider =
+    NotifierProvider<RecentlyViewedController, List<String>>(
+  RecentlyViewedController.new,
+);

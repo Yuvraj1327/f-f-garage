@@ -16,6 +16,7 @@ import 'fakes.dart';
 import 'fakes_booking.dart';
 import 'fakes_catalog.dart';
 import 'fakes_driver.dart';
+import 'fakes_experience.dart';
 import 'fakes_garage.dart';
 import 'fakes_maps.dart';
 import 'fakes_notification.dart';
@@ -43,6 +44,7 @@ class AppHarness {
     FakeLocationService? location,
     FakeGarageSettingsRepository? garage,
     FakeVehicleRepository? vehicles,
+    FakeExperienceRepository? experience,
     FakeImagePicker? imagePicker,
     MemoryPreferences? preferences,
     this.mapsEnabled = false,
@@ -50,6 +52,7 @@ class AppHarness {
   })  : imagePicker = imagePicker ?? FakeImagePicker(),
         garage = garage ?? FakeGarageSettingsRepository(),
         vehicles = vehicles ?? FakeVehicleRepository(),
+        experience = experience ?? FakeExperienceRepository(),
         preferences = preferences ?? MemoryPreferences(),
         maps = maps ?? FakeMapsRepository(),
         location = location ?? FakeLocationService(),
@@ -88,6 +91,7 @@ class AppHarness {
   final FakeLocationService location;
   final FakeGarageSettingsRepository garage;
   final FakeVehicleRepository vehicles;
+  final FakeExperienceRepository experience;
   final FakeImagePicker imagePicker;
 
   /// The device's saved settings. Pass the same object to a second harness to
@@ -140,6 +144,7 @@ class AppHarness {
           supportRepositoryProvider.overrideWithValue(support),
           garageSettingsRepositoryProvider.overrideWithValue(garage),
           vehicleRepositoryProvider.overrideWithValue(vehicles),
+          experienceRepositoryProvider.overrideWithValue(experience),
           preferencesStoreProvider.overrideWithValue(preferences),
           contactLauncherProvider.overrideWithValue(contactLauncher),
           trackingPollIntervalProvider.overrideWithValue(pollInterval),
@@ -155,6 +160,25 @@ Future<void> tapText(WidgetTester tester, String text) async {
   final finder = find.text(text);
   await tester.ensureVisible(finder.first);
   await tester.tap(finder.first);
+  await tester.pumpAndSettle();
+}
+
+/// Opens the Services tab from wherever the customer is (the old home had a
+/// "Browse services" button; the bottom bar replaced it).
+Future<void> openServices(WidgetTester tester) async {
+  final tab = find.byKey(const ValueKey('nav-services'));
+  await tester.tap(tab);
+  await tester.pumpAndSettle();
+}
+
+/// Customer: Profile tab, then the row with [key] (Support, Settings and so on
+/// now live inside Profile).
+Future<void> openProfileItem(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(const ValueKey('nav-profile')));
+  await tester.pumpAndSettle();
+  final row = find.byKey(ValueKey(key));
+  await tester.ensureVisible(row);
+  await tester.tap(row);
   await tester.pumpAndSettle();
 }
 

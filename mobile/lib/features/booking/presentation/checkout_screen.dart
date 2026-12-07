@@ -6,8 +6,10 @@ import '../../../app/router/app_routes.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../../data/models/booking.dart';
+import '../../../data/models/experience.dart';
 import '../../../data/providers/data_providers.dart';
 import '../../auth/presentation/widgets/auth_widgets.dart' show MessageBanner;
+import '../../experience/providers/experience_providers.dart';
 import '../../maps/location_map_card.dart';
 import '../../support/providers/support_providers.dart';
 import '../../vehicles/presentation/vehicle_switcher.dart';
@@ -114,12 +116,18 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       if (!mounted) return;
       ref.read(bookingFlowProvider.notifier).reset();
       refreshBookings(ref);
-      context.go('${AppRoutes.booking(booking.id)}?created=1');
+      final router = GoRouter.of(context);
+      router.go('${AppRoutes.booking(booking.id)}?created=1');
+      // "Confirm and pay" goes straight to the payment; back returns to the
+      // booking, which keeps its "Pay advance" button.
+      if (booking.canPay) router.push(AppRoutes.bookingPay(booking.id));
     } catch (error) {
       if (!mounted) return;
       // A price or availability change: reload so the customer confirms the
-      // up-to-date figures.
+      // up-to-date figures (the quote too, or the old total is sent again).
       ref.invalidate(bookableDaysProvider);
+      ref.invalidate(checkoutQuoteProvider(
+          QuoteKey(quote.packageId, flow.extraChargeIds, flow.couponCode)));
       setState(() {
         _busy = false;
         _error = errorMessage(error);
@@ -607,7 +615,7 @@ class _WhenCard extends ConsumerWidget {
   }
 }
 
-class _CouponCard extends StatelessWidget {
+class _CouponCard extends ConsumerWidget {
   const _CouponCard({
     required this.applied,
     required this.discount,
@@ -629,8 +637,12 @@ class _CouponCard extends StatelessWidget {
   final VoidCallback onRemove;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
+    // Offers the customer can still use; the server checks the real order.
+    final offers = applied == null
+        ? ref.watch(availableCouponsProvider).valueOrNull ?? const []
+        : const <AvailableCoupon>[];
     return SectionCard(
       title: 'Coupon (optional)',
       children: [
@@ -684,6 +696,27 @@ class _CouponCard extends StatelessWidget {
               ),
             ],
           ),
+        if (offers.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final offer in offers)
+                ActionChip(
+                  key: ValueKey('offer-${offer.code}'),
+                  avatar: const Icon(Icons.local_offer_outlined, size: 18),
+                  label: Text('${offer.code} · ${offer.offerLabel}'),
+                  onPressed: busy || applying
+                      ? null
+                      : () {
+                          controller.text = offer.code;
+                          onApply();
+                        },
+                ),
+            ],
+          ),
+        ],
         if (applied != null && error != null)
           Text(error!, style: TextStyle(color: scheme.error)),
       ],

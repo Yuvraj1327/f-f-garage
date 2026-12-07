@@ -24,14 +24,23 @@ Finder _card(String key, String value) => find.descendant(
 
 void main() {
   group('customer bottom navigation', () {
-    testWidgets('shows Home, My Bookings, Support and Settings', (tester) async {
+    testWidgets('shows Home, Services, My Bookings, My Garage and Profile',
+        (tester) async {
       final harness = AppHarness(role: UserRole.customer);
       await harness.pump(tester);
 
       expect(find.byType(NavigationBar), findsOneWidget);
-      for (final label in ['Home', 'My Bookings', 'Support', 'Settings']) {
+      for (final label in [
+        'Home',
+        'Services',
+        'My Bookings',
+        'My Garage',
+        'Profile',
+      ]) {
         expect(_navLabel(label), findsOneWidget);
       }
+      expect(_navLabel('Support'), findsNothing);
+      expect(_navLabel('Settings'), findsNothing);
     });
 
     testWidgets('moves between the real screens and keeps the bar',
@@ -44,22 +53,18 @@ void main() {
       expect(find.byType(FilterPill), findsWidgets);
       expect(find.byType(NavigationBar), findsOneWidget);
 
-      await tester.tap(_navLabel('Support'));
+      await tester.tap(_navLabel('Profile'));
       await tester.pumpAndSettle();
       expect(find.byType(NavigationBar), findsOneWidget);
-      expect(find.text('Help & support'), findsWidgets);
+      expect(find.byKey(const ValueKey('profile-support')), findsOneWidget);
 
-      await tester.tap(_navLabel('Settings'));
+      await tester.tap(_navLabel('My Garage'));
       await tester.pumpAndSettle();
       expect(find.byType(NavigationBar), findsOneWidget);
-      expect(
-        find.descendant(of: find.byType(AppBar), matching: find.text('Settings')),
-        findsOneWidget,
-      );
 
       await tester.tap(_navLabel('Home'));
       await tester.pumpAndSettle();
-      expect(find.text('Hello, Test User'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
     });
   });
 

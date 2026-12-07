@@ -6,6 +6,7 @@ import '../../../app/router/app_routes.dart';
 import '../../../core/preferences/app_preferences.dart';
 import '../../../core/widgets/app_nav.dart';
 import '../../../core/widgets/section_header.dart';
+import '../../../core/widgets/settings_group.dart';
 import '../../../data/models/enums.dart';
 import '../../../data/models/user_profile.dart';
 import '../../admin/presentation/admin_scaffold.dart';
@@ -31,25 +32,29 @@ class SettingsScreen extends ConsumerWidget {
                 children: [
                   _AccountHeader(profile: profile),
                   const SectionHeader(title: 'Account'),
-                  _Group(children: [
-                    _NavTile(
+                  SettingsGroup(children: [
+                    SettingsNavTile(
                       key: const ValueKey('settings-profile'),
                       icon: Icons.person_outline,
                       title: 'Edit profile',
                       subtitle: role == UserRole.customer
                           ? 'Name and mobile number'
                           : 'Your details',
-                      onTap: () => context.push(AppRoutes.profile),
+                      onTap: () => context.push(
+                        role == UserRole.customer
+                            ? AppRoutes.profileEdit
+                            : AppRoutes.profile,
+                      ),
                     ),
                     if (role == UserRole.customer)
-                      _NavTile(
+                      SettingsNavTile(
                         key: const ValueKey('settings-vehicles'),
                         icon: Icons.two_wheeler,
                         title: 'My vehicles',
                         subtitle: 'Add, edit or remove your bike or scooter',
                         onTap: () => context.push(AppRoutes.vehicles),
                       ),
-                    _NavTile(
+                    SettingsNavTile(
                       key: const ValueKey('settings-password'),
                       icon: Icons.lock_outline,
                       title: 'Change password',
@@ -58,8 +63,8 @@ class SettingsScreen extends ConsumerWidget {
                   ]),
                   if (role == UserRole.admin) ...[
                     const SectionHeader(title: 'Garage'),
-                    _Group(children: [
-                      _NavTile(
+                    SettingsGroup(children: [
+                      SettingsNavTile(
                         key: const ValueKey('settings-garage'),
                         icon: Icons.storefront_outlined,
                         title: 'Garage details',
@@ -75,20 +80,20 @@ class SettingsScreen extends ConsumerWidget {
                     const _NotificationSettings(),
                   ],
                   const SectionHeader(title: 'More'),
-                  _Group(children: [
-                    _NavTile(
+                  SettingsGroup(children: [
+                    SettingsNavTile(
                       key: const ValueKey('settings-help'),
                       icon: Icons.support_agent_outlined,
                       title: 'Help & Support',
                       onTap: () => context.push(AppRoutes.support),
                     ),
-                    _NavTile(
+                    SettingsNavTile(
                       key: const ValueKey('settings-about'),
                       icon: Icons.info_outline,
                       title: 'About App',
                       onTap: () => context.push(AppRoutes.settingsAbout),
                     ),
-                    _NavTile(
+                    SettingsNavTile(
                       key: const ValueKey('settings-privacy'),
                       icon: Icons.privacy_tip_outlined,
                       title: 'Privacy Policy',
@@ -191,54 +196,6 @@ class _AccountHeader extends StatelessWidget {
   }
 }
 
-/// A card holding a few tiles separated by dividers.
-class _Group extends StatelessWidget {
-  const _Group({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const Divider(height: 1, indent: 56),
-            children[i],
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _NavTile extends StatelessWidget {
-  const _NavTile({
-    super.key,
-    required this.icon,
-    required this.title,
-    this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
-      title: Text(title),
-      subtitle: subtitle == null ? null : Text(subtitle!),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: onTap,
-    );
-  }
-}
-
 /// Light / Dark / System default. Saved on the device and applied at once.
 class _ThemeSelector extends ConsumerWidget {
   const _ThemeSelector();
@@ -267,7 +224,7 @@ class _ThemeSelector extends ConsumerWidget {
       );
     }
 
-    return _Group(children: [
+    return SettingsGroup(children: [
       option('theme-light', ThemeMode.light, Icons.light_mode_outlined, 'Light',
           'Default'),
       option('theme-dark', ThemeMode.dark, Icons.dark_mode_outlined, 'Dark',
@@ -288,7 +245,7 @@ class _NotificationSettings extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final prefs = ref.watch(notificationPrefsProvider);
     final controller = ref.read(notificationPrefsProvider.notifier);
-    return _Group(children: [
+    return SettingsGroup(children: [
       SwitchListTile(
         key: const ValueKey('pref-badge'),
         secondary: const Icon(Icons.notifications_none),

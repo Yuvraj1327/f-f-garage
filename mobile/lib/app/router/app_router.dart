@@ -35,6 +35,13 @@ import '../../features/booking/presentation/booking_summary_screen.dart';
 import '../../features/catalog/presentation/browse_services_screen.dart';
 import '../../features/catalog/presentation/service_detail_screen.dart';
 import '../../features/driver/presentation/driver_job_screen.dart';
+import '../../features/experience/presentation/addresses_screen.dart';
+import '../../features/experience/presentation/faq_list.dart';
+import '../../features/experience/presentation/invoice_screen.dart';
+import '../../features/experience/presentation/offers_screen.dart';
+import '../../features/experience/presentation/payment_history_screen.dart';
+import '../../features/experience/presentation/reminders_screen.dart';
+import '../../features/experience/presentation/vehicle_history_screen.dart';
 import '../../features/home/presentation/customer_home_screen.dart';
 import '../../features/home/presentation/driver_home_screen.dart';
 import '../../features/maps/location_picker_screen.dart';
@@ -42,10 +49,13 @@ import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/payment/presentation/payment_screen.dart';
 import '../../features/driver/presentation/driver_history_screen.dart';
 import '../../features/driver/presentation/driver_earnings_screen.dart';
+import '../../data/models/enums.dart';
+import '../../features/profile/presentation/customer_profile_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/settings/presentation/about_screen.dart';
 import '../../features/settings/presentation/change_password_screen.dart';
 import '../../features/settings/presentation/garage_settings_screen.dart';
+import '../../features/settings/presentation/legal_screens.dart';
 import '../../features/settings/presentation/privacy_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/support/presentation/support_screen.dart';
@@ -55,6 +65,19 @@ import 'app_routes.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/providers/onboarding_providers.dart';
 import 'auth_redirect.dart';
+
+/// Customers get the Profile hub; drivers and admins keep the plain profile page.
+class _ProfileRoute extends ConsumerWidget {
+  const _ProfileRoute();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final role = ref.watch(authControllerProvider.select((s) => s.profile?.role));
+    return role == UserRole.customer
+        ? const CustomerProfileScreen()
+        : const ProfileScreen();
+  }
+}
 
 /// Re-runs the router's redirect whenever the auth state changes.
 class _AuthRefresh extends ChangeNotifier {
@@ -124,6 +147,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             name: 'browse-services',
             builder: (context, state) => BrowseServicesScreen(
               initialQuery: state.uri.queryParameters['q'] ?? '',
+              initialTab: CatalogTab.values
+                  .where((t) => t.apiValue == state.uri.queryParameters['tab'])
+                  .firstOrNull,
             ),
             routes: [
               GoRoute(
@@ -180,6 +206,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const VehicleFormScreen(),
               ),
               GoRoute(
+                path: 'reminders',
+                name: 'reminders',
+                builder: (context, state) => const RemindersScreen(),
+              ),
+              GoRoute(
+                path: ':id/history',
+                name: 'vehicle-history',
+                builder: (context, state) => VehicleHistoryScreen(
+                  vehicleId: state.pathParameters['id']!,
+                ),
+              ),
+              GoRoute(
                 path: ':id/edit',
                 name: 'vehicle-edit',
                 builder: (context, state) => VehicleFormScreen(
@@ -210,6 +248,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'edit',
                     name: 'booking-edit',
                     builder: (context, state) => BookingEditScreen(
+                      bookingId: state.pathParameters['id']!,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'invoice',
+                    name: 'booking-invoice',
+                    builder: (context, state) => InvoiceScreen(
                       bookingId: state.pathParameters['id']!,
                     ),
                   ),
@@ -367,7 +412,36 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.profile,
         name: 'profile',
-        builder: (context, state) => const ProfileScreen(),
+        builder: (context, state) => const _ProfileRoute(),
+        routes: [
+          GoRoute(
+            path: 'edit',
+            name: 'profile-edit',
+            builder: (context, state) => const ProfileScreen(),
+          ),
+          GoRoute(
+            path: 'payments',
+            name: 'payment-history',
+            builder: (context, state) => PaymentHistoryScreen(
+              initialInvoices: state.uri.queryParameters['view'] == 'invoices',
+            ),
+          ),
+          GoRoute(
+            path: 'addresses',
+            name: 'addresses',
+            builder: (context, state) => const AddressesScreen(),
+          ),
+          GoRoute(
+            path: 'offers',
+            name: 'offers',
+            builder: (context, state) => const OffersScreen(),
+          ),
+          GoRoute(
+            path: 'faqs',
+            name: 'faqs',
+            builder: (context, state) => const FaqScreen(),
+          ),
+        ],
       ),
       GoRoute(
         path: AppRoutes.settings,
@@ -390,6 +464,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const PrivacyScreen(),
           ),
           GoRoute(
+            path: 'terms',
+            name: 'settings-terms',
+            builder: (context, state) => const TermsScreen(),
+          ),
+          GoRoute(
+            path: 'refund-policy',
+            name: 'settings-refund-policy',
+            builder: (context, state) => const RefundPolicyScreen(),
+          ),
+          GoRoute(
             path: 'garage',
             name: 'settings-garage',
             builder: (context, state) => const GarageSettingsScreen(),
@@ -401,6 +485,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: 'support',
         builder: (context, state) => SupportScreen(
           bookingCode: state.uri.queryParameters['booking'],
+          reportIssue: state.uri.queryParameters['report'] == '1',
         ),
       ),
     ],

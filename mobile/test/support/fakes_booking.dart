@@ -169,6 +169,7 @@ class FakeBookingRepository implements BookingRepository {
       latitude: draft.latitude,
       longitude: draft.longitude,
       pincode: draft.pincode,
+      canPay: true,
     );
     bookings = [created, ...bookings];
     return created;

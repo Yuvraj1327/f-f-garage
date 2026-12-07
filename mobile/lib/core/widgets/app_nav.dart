@@ -11,8 +11,10 @@ import '../../features/auth/providers/auth_controller.dart';
 enum NavTab {
   // Customer
   home,
+  services,
   bookings,
-  support,
+  garage,
+  profile,
   // Driver
   jobs,
   history,
@@ -46,11 +48,14 @@ List<NavItem> navItemsFor(UserRole role) {
       return const [
         NavItem(NavTab.home, 'Home', Icons.home_outlined, Icons.home,
             AppRoutes.customerHome),
+        NavItem(NavTab.services, 'Services', Icons.build_circle_outlined,
+            Icons.build_circle, AppRoutes.browseServices),
         NavItem(NavTab.bookings, 'My Bookings', Icons.receipt_long_outlined,
             Icons.receipt_long, AppRoutes.bookings),
-        NavItem(NavTab.support, 'Support', Icons.support_agent_outlined,
-            Icons.support_agent, AppRoutes.support),
-        _settings,
+        NavItem(NavTab.garage, 'My Garage', Icons.two_wheeler_outlined,
+            Icons.two_wheeler, AppRoutes.vehicles),
+        NavItem(NavTab.profile, 'Profile', Icons.person_outline, Icons.person,
+            AppRoutes.profile),
       ];
     case UserRole.driver:
       return const [

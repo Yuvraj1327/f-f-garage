@@ -271,8 +271,8 @@ void main() {
         (tester) async {
       useTallScreen(tester);
       await AppHarness(role: UserRole.customer).pump(tester);
-      await tester.tap(find.byKey(const ValueKey('nav-settings')));
-      await tester.pumpAndSettle();
+      await openProfileItem(tester, 'profile-theme');
+      await tester.ensureVisible(find.byKey(const ValueKey('settings-vehicles')));
       await tester.tap(find.byKey(const ValueKey('settings-vehicles')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('add-vehicle')), findsOneWidget);
@@ -307,7 +307,10 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('home-search')), 'general');
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
-      expect(find.text('2-Wheeler Services'), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: find.text('Services')),
+        findsOneWidget,
+      );
       expect(find.widgetWithText(TextField, 'general'), findsOneWidget);
     });
   });

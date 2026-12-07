@@ -17,6 +17,8 @@ class VehicleRepository {
     required String make,
     required String model,
     String? nickname,
+    int? manufacturingYear,
+    bool makeDefault = false,
   }) async =>
       _parse(
         await _service.create({
@@ -26,6 +28,8 @@ class VehicleRepository {
           'model': model,
           if (nickname != null && nickname.trim().isNotEmpty)
             'nickname': nickname.trim(),
+          if (manufacturingYear != null) 'manufacturing_year': manufacturingYear,
+          if (makeDefault) 'is_default': true,
         }),
       );
 
@@ -37,6 +41,7 @@ class VehicleRepository {
     required String make,
     required String model,
     String? nickname,
+    int? manufacturingYear,
   }) async =>
       _parse(
         await _service.update(id, {
@@ -46,8 +51,13 @@ class VehicleRepository {
           'model': model,
           'nickname':
               (nickname == null || nickname.trim().isEmpty) ? null : nickname.trim(),
+          'manufacturing_year': manufacturingYear,
         }),
       );
+
+  /// Makes [id] the customer's default vehicle (the server moves the flag).
+  Future<Vehicle> setDefault(String id) async =>
+      _parse(await _service.update(id, {'is_default': true}));
 
   Future<void> delete(String id) => _service.delete(id);
 

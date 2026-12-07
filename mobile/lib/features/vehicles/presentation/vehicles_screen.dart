@@ -4,16 +4,20 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/app_nav.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/skeleton.dart';
+import '../../../core/widgets/status_badge.dart';
 import '../../../data/models/enums.dart';
 import '../../../data/models/vehicle.dart';
 import '../../../data/providers/data_providers.dart';
+import '../../experience/providers/experience_providers.dart';
 import '../providers/vehicle_providers.dart';
 
-/// The customer's saved two-wheelers: pick the one to service, add, edit or
-/// remove. Tapping a vehicle selects it (it is then used for new bookings).
+/// My Garage: the customer's saved two-wheelers. Pick the one to service, set a
+/// default, open its service history, add, edit or remove. Tapping a vehicle
+/// selects it (it is then used for new bookings).
 class VehiclesScreen extends ConsumerWidget {
   const VehiclesScreen({super.key});
 
@@ -22,7 +26,18 @@ class VehiclesScreen extends ConsumerWidget {
     final vehicles = ref.watch(vehiclesProvider);
     final selected = ref.watch(selectedVehicleProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('My vehicles')),
+      appBar: AppBar(
+        title: const Text('My Garage'),
+        actions: [
+          IconButton(
+            key: const ValueKey('open-reminders'),
+            tooltip: 'Maintenance reminders',
+            icon: const Icon(Icons.event_repeat_outlined),
+            onPressed: () => context.push(AppRoutes.reminders),
+          ),
+        ],
+      ),
+      bottomNavigationBar: navFor(ref, NavTab.garage),
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('add-vehicle'),
         onPressed: () => context.push(AppRoutes.vehicleNew),
@@ -55,6 +70,7 @@ class VehiclesScreen extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                 children: [
+                  const _RemindersSummary(),
                   for (final vehicle in items)
                     _VehicleCard(
                       vehicle: vehicle,
@@ -65,6 +81,41 @@ class VehiclesScreen extends ConsumerWidget {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+/// One line about maintenance reminders: how many are overdue or coming up.
+class _RemindersSummary extends ConsumerWidget {
+  const _RemindersSummary();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reminders = ref.watch(remindersProvider).valueOrNull;
+    // A failed load simply hides this card; the reminders screen shows errors.
+    if (reminders == null) return const SizedBox.shrink();
+    final now = DateTime.now();
+    final open = reminders.where((r) => !r.isDone).toList();
+    final overdue = open.where((r) => r.isOverdue(now)).length;
+    final scheme = Theme.of(context).colorScheme;
+    final text = open.isEmpty
+        ? 'Set reminders for oil changes, brakes, battery and more'
+        : [
+            if (overdue > 0) '$overdue overdue',
+            '${open.length - overdue} upcoming',
+          ].join(' · ');
+    return Card(
+      key: const ValueKey('reminders-summary'),
+      child: ListTile(
+        leading: Icon(
+          Icons.event_repeat_outlined,
+          color: overdue > 0 ? scheme.error : scheme.primary,
+        ),
+        title: const Text('Maintenance reminders'),
+        subtitle: Text(text),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.push(AppRoutes.reminders),
       ),
     );
   }
@@ -94,10 +145,28 @@ class _VehicleCard extends ConsumerWidget {
     }
   }
 
+  Future<void> _makeDefault(BuildContext context, WidgetRef ref) async {
+    try {
+      await ref.read(vehicleRepositoryProvider).setDefault(vehicle.id);
+      await ref.read(selectedVehicleIdProvider.notifier).select(vehicle.id);
+      ref.invalidate(vehiclesProvider);
+      if (context.mounted) {
+        showSuccessSnack(context, '${vehicle.title} is now your default.');
+      }
+    } catch (error) {
+      if (context.mounted) showErrorSnack(context, error);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final details = [
+      '${vehicle.make} ${vehicle.model}',
+      vehicleLabel(vehicle.type),
+      if (vehicle.manufacturingYear != null) '${vehicle.manufacturingYear}',
+    ].join(' · ');
     return Card(
       key: ValueKey('vehicle-${vehicle.id}'),
       shape: RoundedRectangleBorder(
@@ -112,52 +181,88 @@ class _VehicleCard extends ConsumerWidget {
         onTap: () =>
             ref.read(selectedVehicleIdProvider.notifier).select(vehicle.id),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
-          child: Row(
+          padding: const EdgeInsets.fromLTRB(16, 12, 4, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CircleAvatar(
-                backgroundColor: scheme.primaryContainer,
-                foregroundColor: scheme.primary,
-                child: Icon(vehicle.type == VehicleType.bike
-                    ? Icons.sports_motorsports_outlined
-                    : Icons.electric_scooter_outlined),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(vehicle.title, style: textTheme.titleMedium),
-                    Text(
-                      '${vehicle.make} ${vehicle.model} - '
-                      '${vehicleLabel(vehicle.type)}',
-                      style: textTheme.bodySmall,
+              Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: scheme.primaryContainer,
+                    foregroundColor: scheme.primary,
+                    child: Icon(vehicle.type == VehicleType.bike
+                        ? Icons.sports_motorsports_outlined
+                        : Icons.electric_scooter_outlined),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(vehicle.title,
+                                  style: textTheme.titleMedium,
+                                  overflow: TextOverflow.ellipsis),
+                            ),
+                            if (vehicle.isDefault) ...[
+                              const SizedBox(width: 8),
+                              const StatusBadge(
+                                key: ValueKey('default-badge'),
+                                label: 'Default',
+                                tone: BadgeTone.info,
+                              ),
+                            ],
+                          ],
+                        ),
+                        Text(details, style: textTheme.bodySmall),
+                        Text(vehicle.registrationPretty,
+                            style: textTheme.labelLarge),
+                      ],
                     ),
-                    Text(vehicle.registrationPretty,
-                        style: textTheme.labelLarge),
-                  ],
-                ),
-              ),
-              if (selected)
-                Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: Icon(Icons.check_circle,
-                      color: scheme.primary, semanticLabel: 'Selected'),
-                ),
-              PopupMenuButton<String>(
-                key: ValueKey('vehicle-menu-${vehicle.id}'),
-                tooltip: 'Vehicle options',
-                onSelected: (value) {
-                  if (value == 'edit') {
-                    context.push(AppRoutes.vehicleEdit(vehicle.id));
-                  } else {
-                    _remove(context, ref);
-                  }
-                },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'edit', child: Text('Edit')),
-                  PopupMenuItem(value: 'remove', child: Text('Remove')),
+                  ),
+                  if (selected)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: Icon(Icons.check_circle,
+                          color: scheme.primary, semanticLabel: 'Selected'),
+                    ),
+                  PopupMenuButton<String>(
+                    key: ValueKey('vehicle-menu-${vehicle.id}'),
+                    tooltip: 'Vehicle options',
+                    onSelected: (value) {
+                      switch (value) {
+                        case 'edit':
+                          context.push(AppRoutes.vehicleEdit(vehicle.id));
+                        case 'default':
+                          _makeDefault(context, ref);
+                        default:
+                          _remove(context, ref);
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                      if (!vehicle.isDefault)
+                        const PopupMenuItem(
+                          value: 'default',
+                          child: Text('Set as default'),
+                        ),
+                      const PopupMenuItem(
+                          value: 'remove', child: Text('Remove')),
+                    ],
+                  ),
                 ],
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: ValueKey('vehicle-history-${vehicle.id}'),
+                  onPressed: () =>
+                      context.push(AppRoutes.vehicleHistory(vehicle.id)),
+                  icon: const Icon(Icons.history, size: 20),
+                  label: const Text('Service history'),
+                ),
               ),
             ],
           ),

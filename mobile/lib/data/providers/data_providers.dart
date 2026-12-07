@@ -10,6 +10,7 @@ import '../repositories/billing_repository.dart';
 import '../repositories/booking_repository.dart';
 import '../repositories/catalog_repository.dart';
 import '../repositories/driver_work_repository.dart';
+import '../repositories/experience_repository.dart';
 import '../repositories/garage_settings_repository.dart';
 import '../repositories/health_repository.dart';
 import '../repositories/maps_repository.dart';
@@ -28,6 +29,7 @@ import '../services/catalog_api_service.dart';
 import '../services/checkout_launcher.dart';
 import '../services/contact_launcher.dart';
 import '../services/driver_work_api_service.dart';
+import '../services/experience_api_service.dart';
 import '../services/garage_settings_api_service.dart';
 import '../services/health_api_service.dart';
 import '../services/location_service.dart';
@@ -137,6 +139,12 @@ final garageSettingsRepositoryProvider = Provider<GarageSettingsRepository>(
 
 final vehicleRepositoryProvider = Provider<VehicleRepository>(
   (ref) => VehicleRepository(VehicleApiService(ref.watch(apiClientProvider))),
+);
+
+final experienceRepositoryProvider = Provider<ExperienceRepository>(
+  (ref) => ExperienceRepository(
+    ExperienceApiService(ref.watch(apiClientProvider)),
+  ),
 );
 
 final mapsRepositoryProvider = Provider<MapsRepository>(

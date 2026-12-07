@@ -122,12 +122,29 @@ class ServiceCard extends ConsumerWidget {
                           _Price(package: cheapest, from: packages.length > 1)
                         else
                           const Text('Not available right now'),
+                        if (cheapest?.estimatedDurationMinutes != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Row(
+                              key: ValueKey('duration-${service.id}'),
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.schedule, size: 14),
+                                const SizedBox(width: 4),
+                                Text(
+                                  formatDuration(
+                                      cheapest!.estimatedDurationMinutes!),
+                                  style: textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
                         if (!fits)
                           Padding(
                             padding: const EdgeInsets.only(top: 4),
                             child: Text(
                               'Not available for your '
-                              '${vehicle!.make} ${vehicle.model}',
+                              '${vehicle.make} ${vehicle.model}',
                               key: ValueKey('unsupported-${service.id}'),
                               style: textTheme.bodySmall?.copyWith(
                                 color: Theme.of(context).colorScheme.error,

@@ -32,8 +32,8 @@ void main() {
         'Booking placed:done',
         'Booking confirmed:upcoming',
         'Driver assigned:upcoming',
-        'Driver on the way:upcoming',
-        'Service in progress:upcoming',
+        'Mechanic on the way:upcoming',
+        'Service started:upcoming',
         'Service completed:upcoming',
       ]);
       expect(steps[1].hint, 'Waiting for payment');
@@ -44,7 +44,7 @@ void main() {
     test('a failed payment says so on the next step', () {
       final b = booking(payment: payment(status: PaymentStatus.failed));
       expect(buildTimeline(b)[1].hint, contains('payment failed'));
-      expect(buildTimeline(b)[1].state, StepState.upcoming);
+      expect(buildTimeline(b)[1].state, TimelineStepState.upcoming);
     });
 
     test('confirmed: waiting for a driver', () {
@@ -74,10 +74,10 @@ void main() {
         final steps = buildTimeline(booking(status: entry.key, driver: _ravi));
         for (var i = 0; i < steps.length; i++) {
           final expected = i < entry.value
-              ? StepState.done
+              ? TimelineStepState.done
               : i == entry.value
-                  ? StepState.active
-                  : StepState.upcoming;
+                  ? TimelineStepState.active
+                  : TimelineStepState.upcoming;
           expect(steps[i].state, expected, reason: '${entry.key} step $i');
         }
       }
@@ -91,7 +91,7 @@ void main() {
         status: BookingStatus.completed,
         completedAt: DateTime.utc(2026, 10, 21, 12),
       ));
-      expect(steps.every((s) => s.state == StepState.done), isTrue);
+      expect(steps.every((s) => s.state == TimelineStepState.done), isTrue);
       expect(steps.last.at, DateTime.utc(2026, 10, 21, 12));
     });
 
@@ -106,7 +106,7 @@ void main() {
         ],
       );
       final steps = buildTimeline(b);
-      expect(steps[2].state, StepState.upcoming);
+      expect(steps[2].state, TimelineStepState.upcoming);
       expect(steps[2].at, isNull);
       expect(steps[1].at, DateTime.utc(2026, 10, 21, 10, 15));
     });
@@ -194,7 +194,7 @@ void main() {
         'Ravi Kumar is on the way',
       );
       expect(bookingProgressLine(booking(status: BookingStatus.inProgress)),
-          'Service in progress');
+          'Service started');
       expect(
         bookingProgressLine(booking(
           status: BookingStatus.completed,
@@ -280,7 +280,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Booking cancelled'), findsOneWidget);
-      expect(find.text('Driver on the way'), findsNothing);
+      expect(find.text('Mechanic on the way'), findsNothing);
       expect(find.text('Service completed'), findsNothing);
     });
 
@@ -434,7 +434,8 @@ void main() {
         pollInterval: const Duration(seconds: 5),
       );
       await harness.pump(tester);
-      await tapText(tester, 'My bookings');
+      await tester.tap(find.byKey(const ValueKey('nav-bookings')));
+      await tester.pumpAndSettle();
       final loads = bookings.lists.length;
 
       notes.items = [notification(id: 'new')];

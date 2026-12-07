@@ -16,7 +16,7 @@ void main() {
       final harness = AppHarness(role: UserRole.customer);
       await harness.pump(tester);
 
-      await tapText(tester, 'Help & support');
+      await openProfileItem(tester, 'profile-support');
 
       expect(find.text('F&F Two Wheeler Garage'), findsOneWidget);
       expect(find.text('+919876543210'), findsOneWidget);
@@ -37,7 +37,7 @@ void main() {
       );
       await harness.pump(tester);
 
-      await tapText(tester, 'Help & support');
+      await openProfileItem(tester, 'profile-support');
 
       expect(find.text('Call us'), findsOneWidget);
       expect(find.text('WhatsApp'), findsNothing);
@@ -57,7 +57,7 @@ void main() {
       );
       await harness.pump(tester);
 
-      await tapText(tester, 'Help & support');
+      await openProfileItem(tester, 'profile-support');
 
       expect(find.textContaining('has not published contact details'),
           findsOneWidget);
@@ -69,7 +69,7 @@ void main() {
       useTallScreen(tester);
       final harness = AppHarness(role: UserRole.customer);
       await harness.pump(tester);
-      await tapText(tester, 'Help & support');
+      await openProfileItem(tester, 'profile-support');
 
       await tapText(tester, 'Call us');
       await tapText(tester, 'WhatsApp');
@@ -91,7 +91,7 @@ void main() {
       final harness =
           AppHarness(role: UserRole.customer, contactLauncher: launcher);
       await harness.pump(tester);
-      await tapText(tester, 'Help & support');
+      await openProfileItem(tester, 'profile-support');
 
       await tapText(tester, 'Call us');
 
@@ -111,7 +111,7 @@ void main() {
         );
       final harness = AppHarness(role: UserRole.customer, support: support);
       await harness.pump(tester);
-      await tapText(tester, 'Help & support');
+      await openProfileItem(tester, 'profile-support');
 
       expect(find.text('No internet connection.'), findsOneWidget);
       expect(find.text('Retry'), findsOneWidget);

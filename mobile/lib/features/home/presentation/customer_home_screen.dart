@@ -4,35 +4,67 @@ import 'package:go_router/go_router.dart';
 
 import '../../booking/presentation/cart_bar.dart';
 import '../../../app/router/app_routes.dart';
-import '../../../app/theme/app_colors.dart';
-import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_nav.dart';
 import '../../../core/widgets/brand_logo.dart';
 import '../../../core/widgets/section_header.dart';
-import '../../../core/widgets/service_icon.dart';
 import '../../../data/models/catalog.dart';
 import '../../auth/providers/auth_controller.dart';
 import '../../catalog/presentation/pincode_check_card.dart';
+import '../../catalog/presentation/service_card.dart';
+import '../../catalog/providers/catalog_providers.dart';
+import '../../experience/providers/experience_providers.dart';
+import '../../notifications/presentation/notification_bell.dart';
 import '../../vehicles/providers/vehicle_providers.dart';
 import 'home_location_card.dart';
 import 'home_promo_sections.dart';
-import '../../catalog/providers/catalog_providers.dart';
-import '../../notifications/presentation/notification_bell.dart';
+import 'home_sections.dart';
 
-/// Customer landing screen: greeting, a "book a service" banner, service
-/// categories and popular services from the catalogue API, shortcuts and the
-/// service-area check.
+/// Customer landing screen, top to bottom: header, greeting, location, search,
+/// selected vehicle, banners, quick services, popular and recommended services,
+/// offers, recently viewed, how it works and why choose us. Every service,
+/// price, banner and coupon comes from the backend; a section whose data is
+/// empty or fails to load is left out, so Home is never broken by one call.
 class CustomerHomeScreen extends ConsumerWidget {
   const CustomerHomeScreen({super.key});
+
+  Future<void> _refresh(WidgetRef ref) async {
+    ref.invalidate(bannersProvider);
+    ref.invalidate(availableCouponsProvider);
+    ref.invalidate(vehiclesProvider);
+    final services = ref.refresh(browseServicesProvider(null).future);
+    await services;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(authControllerProvider.select((s) => s.profile));
     final textTheme = Theme.of(context).textTheme;
-    // Catalogue sections are a bonus on this screen: while loading, or if the
-    // call fails, they are simply left out (the Browse button still works).
     final services =
         ref.watch(browseServicesProvider(null)).valueOrNull ?? const [];
+    final vehicle = ref.watch(selectedVehicleProvider);
+    final recentIds = ref.watch(recentlyViewedProvider);
+
+    // Popular: the garage's own order, services that can be booked right now.
+    final bookable = [
+      for (final s in services)
+        if (activePackages(s).isNotEmpty) s,
+    ];
+    final popular = bookable.take(4).toList();
+    final popularIds = {for (final s in popular) s.id};
+    // Recommended: more services that fit the selected vehicle's make and model.
+    final recommended = vehicle == null
+        ? const <GarageService>[]
+        : [
+            for (final s in bookable)
+              if (!popularIds.contains(s.id) &&
+                  s.vehicleType == vehicle.type &&
+                  s.supports(vehicle.make, vehicle.model))
+                s,
+          ].take(3).toList();
+    final recent = [
+      for (final id in recentIds)
+        ...bookable.where((s) => s.id == id),
+    ].take(4).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -47,16 +79,17 @@ class CustomerHomeScreen extends ConsumerWidget {
           const CartIconButton(),
           const NotificationBell(),
           IconButton(
+            key: const ValueKey('home-profile'),
             tooltip: 'Profile',
             icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () => context.push(AppRoutes.profile),
+            onPressed: () => context.go(AppRoutes.profile),
           ),
         ],
       ),
       bottomNavigationBar: navFor(ref, NavTab.home),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: () => ref.refresh(browseServicesProvider(null).future),
+          onRefresh: () => _refresh(ref),
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -74,60 +107,38 @@ class CustomerHomeScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               const HomeLocationCard(),
               const SizedBox(height: 8),
-              const _SearchBar(),
+              HomeSearchField(services: services),
               const SizedBox(height: 8),
               const _VehicleCard(),
               const SizedBox(height: 8),
-              const _HeroBanner(),
+              const HomeBannerCarousel(),
               const SizedBox(height: 8),
-              const Row(
-                children: [
-                  Expanded(
-                    child: _QuickAction(
-                      icon: Icons.build_outlined,
-                      title: 'Browse services',
-                      route: AppRoutes.browseServices,
-                    ),
-                  ),
-                  Expanded(
-                    child: _QuickAction(
-                      icon: Icons.receipt_long_outlined,
-                      title: 'My bookings',
-                      route: AppRoutes.bookings,
-                    ),
-                  ),
-                  Expanded(
-                    child: _QuickAction(
-                      icon: Icons.support_agent,
-                      title: 'Help & support',
-                      route: AppRoutes.support,
-                    ),
-                  ),
-                ],
-              ),
+              QuickServices(services: services),
               const PincodeCheckCard(),
-              if (services.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                SectionHeader(
-                  title: 'Services',
-                  actionLabel: 'See All',
-                  onAction: () => context.push(AppRoutes.browseServices),
-                ),
-                _CategoryGrid(services: services),
-                const SizedBox(height: 8),
+              if (popular.isNotEmpty) ...[
                 SectionHeader(
                   title: 'Popular Services',
                   actionLabel: 'See All',
                   onAction: () => context.push(AppRoutes.browseServices),
                 ),
-                for (final service in services.take(3))
-                  _PopularTile(service: service),
+                for (final service in popular) ServiceCard(service: service),
               ],
+              const _OffersSection(),
+              if (recommended.isNotEmpty) ...[
+                SectionHeader(
+                  title: 'Recommended for ${vehicle!.make} ${vehicle.model}',
+                ),
+                for (final service in recommended) ServiceCard(service: service),
+              ],
+              if (recent.isNotEmpty) ...[
+                const SectionHeader(title: 'Recently viewed'),
+                for (final service in recent) ServiceCard(service: service),
+              ],
+              const SizedBox(height: 8),
+              const HowItWorksSection(),
               const SizedBox(height: 16),
               const WhyChooseSection(),
               const SizedBox(height: 16),
-              const ScooterServiceSection(),
-              const SizedBox(height: 16),
             ],
           ),
         ),
@@ -136,247 +147,25 @@ class CustomerHomeScreen extends ConsumerWidget {
   }
 }
 
-/// The mechanic banner with the "Book a service" button. The picture's left
-/// half is a pale-blue fade, so the (always navy) text sits on it in both themes.
-class _HeroBanner extends StatelessWidget {
-  const _HeroBanner();
+/// "Offers & Coupons" heading above the strip; nothing when there are none.
+class _OffersSection extends ConsumerWidget {
+  const _OffersSection();
 
   @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: AspectRatio(
-        aspectRatio: 1672 / 940,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.asset(
-              BrandAssets.homeBanner,
-              key: const ValueKey('home-banner'),
-              fit: BoxFit.cover,
-              alignment: Alignment.centerRight,
-              semanticLabel: 'A mechanic servicing a scooter and a bike at a '
-                  'customer\'s doorstep',
-              errorBuilder: (context, error, stack) =>
-                  const ColoredBox(color: Color(0xFFDBEAFE)),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FractionallySizedBox(
-                widthFactor: 0.58,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 14),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Reliable Two Wheeler Service At Your Doorstep',
-                        style: textTheme.titleMedium?.copyWith(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Book service, track in real time, ride worry free.',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      FilledButton(
-                        onPressed: () =>
-                            context.push(AppRoutes.browseServices),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(130, 44),
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
-                        ),
-                        child: const Text('Book a service'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final offers = ref.watch(availableCouponsProvider).valueOrNull ?? const [];
+    if (offers.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          title: 'Offers & Coupons',
+          actionLabel: 'See All',
+          onAction: () => context.push(AppRoutes.offers),
         ),
-      ),
-    );
-  }
-}
-
-/// Up to eight distinct categories, four to a row.
-class _CategoryGrid extends StatelessWidget {
-  const _CategoryGrid({required this.services});
-
-  final List<GarageService> services;
-
-  @override
-  Widget build(BuildContext context) {
-    final categories = <String>[];
-    for (final service in services) {
-      if (!categories.contains(service.category)) {
-        categories.add(service.category);
-      }
-    }
-    final shown = categories.take(8).toList();
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const gap = 8.0;
-        final width = (constraints.maxWidth - gap * 3) / 4;
-        return Wrap(
-          spacing: gap,
-          runSpacing: 12,
-          children: [
-            for (final category in shown)
-              SizedBox(
-                width: width,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => context.push(AppRoutes.browseServices),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Column(
-                      children: [
-                        ServiceThumb(category: category, size: 52),
-                        const SizedBox(height: 6),
-                        Text(
-                          category,
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.labelMedium,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _PopularTile extends StatelessWidget {
-  const _PopularTile({required this.service});
-
-  final GarageService service;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final from = service.startingPrice;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push(AppRoutes.serviceDetail(service.id)),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              ServiceThumb(category: service.category, size: 48),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  service.name,
-                  style: textTheme.titleMedium,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (from != null)
-                Text(
-                  formatMoney(from),
-                  style: textTheme.titleMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-              const Icon(Icons.chevron_right),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A square-ish shortcut: icon above a short label.
-class _QuickAction extends StatelessWidget {
-  const _QuickAction({
-    required this.icon,
-    required this.title,
-    required this.route,
-  });
-
-  final IconData icon;
-  final String title;
-  final String route;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push(route),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-          child: Column(
-            children: [
-              CircleAvatar(
-                backgroundColor: scheme.primaryContainer,
-                foregroundColor: scheme.primary,
-                child: Icon(icon),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: scheme.onSurface,
-                      fontWeight: FontWeight.w600,
-                    ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// "Search services": opens the service list with what was typed.
-class _SearchBar extends StatelessWidget {
-  const _SearchBar();
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      key: const ValueKey('home-search'),
-      textInputAction: TextInputAction.search,
-      onSubmitted: (text) {
-        final query = text.trim();
-        context.push(
-          query.isEmpty
-              ? AppRoutes.browseServices
-              : Uri(
-                  path: AppRoutes.browseServices,
-                  queryParameters: {'q': query},
-                ).toString(),
-        );
-      },
-      decoration: const InputDecoration(
-        hintText: 'Search services, e.g. brake, oil change',
-        prefixIcon: Icon(Icons.search),
-      ),
+        const OffersStrip(),
+        const SizedBox(height: 8),
+      ],
     );
   }
 }
@@ -395,8 +184,9 @@ class _VehicleCard extends ConsumerWidget {
       key: const ValueKey('home-vehicle'),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => context
-            .push(vehicle == null ? AppRoutes.vehicleNew : AppRoutes.vehicles),
+        onTap: () => vehicle == null
+            ? context.push(AppRoutes.vehicleNew)
+            : context.go(AppRoutes.vehicles),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(

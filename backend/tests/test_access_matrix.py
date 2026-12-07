@@ -25,6 +25,8 @@ ANY_ROLE = {
     ("GET", "/api/v1/service-areas/check"),
     ("GET", "/api/v1/availability"),
     ("GET", "/api/v1/support/contact"),
+    ("GET", "/api/v1/support/faqs"),
+    ("GET", "/api/v1/banners"),
 }
 # Customers only (but not under /admin or /driver).
 CUSTOMER_ONLY_PREFIXES = (
@@ -33,6 +35,9 @@ CUSTOMER_ONLY_PREFIXES = (
     "/api/v1/notifications",
     "/api/v1/maps",
     "/api/v1/vehicles",
+    "/api/v1/addresses",
+    "/api/v1/reminders",
+    "/api/v1/coupons",
 )
 
 

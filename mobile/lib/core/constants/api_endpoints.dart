@@ -104,6 +104,25 @@ abstract final class ApiEndpoints {
   static const String vehicles = '/vehicles';
   static String vehicle(String id) => '/vehicles/$id';
 
+  // Customer app: banners, FAQs, addresses, reminders, coupons and histories
+  static const String banners = '/banners';
+  static const String faqs = '/support/faqs';
+  static const String addresses = '/addresses';
+  static String address(String id) => '/addresses/$id';
+  static const String reminders = '/reminders';
+  static String reminder(String id) => '/reminders/$id';
+  static String reminderComplete(String id) => '/reminders/$id/complete';
+  static String reminderReopen(String id) => '/reminders/$id/reopen';
+  static const String availableCoupons = '/coupons';
+  static const String paymentHistory = '/payments';
+  static String vehicleHistory(String id) => '/vehicles/$id/history';
+
+  // Admin: banners and FAQs
+  static const String adminBanners = '/admin/banners';
+  static String adminBanner(String id) => '/admin/banners/$id';
+  static const String adminFaqs = '/admin/faqs';
+  static String adminFaq(String id) => '/admin/faqs/$id';
+
   // Admin: dashboard figures
   static const String adminDashboard = '/admin/dashboard';
 

@@ -64,7 +64,7 @@ void main() {
   testWidgets('browse services lists the 4 tabs and a vehicle toggle',
       (tester) async {
     await AppHarness(role: UserRole.customer).pump(tester);
-    await tapText(tester, 'Browse services');
+    await openServices(tester);
     expect(find.text('2-Wheeler Services'), findsOneWidget);
     expect(find.byKey(const ValueKey('vehicle-type-toggle')), findsOneWidget);
     expect(find.text('Book a Mechanic'), findsWidgets);

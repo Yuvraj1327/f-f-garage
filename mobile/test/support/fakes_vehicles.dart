@@ -10,6 +10,8 @@ Vehicle vehicle({
   String make = 'TVS',
   String model = 'Jupiter',
   String? nickname,
+  int? manufacturingYear,
+  bool isDefault = false,
 }) =>
     Vehicle(
       id: id,
@@ -18,6 +20,8 @@ Vehicle vehicle({
       make: make,
       model: model,
       nickname: nickname,
+      manufacturingYear: manufacturingYear,
+      isDefault: isDefault,
     );
 
 /// Stands in for `/vehicles`: an in-memory list that behaves like the server
@@ -58,9 +62,13 @@ class FakeVehicleRepository implements VehicleRepository {
     required String make,
     required String model,
     String? nickname,
+    int? manufacturingYear,
+    bool makeDefault = false,
   }) async {
     _check();
     _unique(registration, null);
+    final isDefault = makeDefault || items.isEmpty;
+    if (isDefault) _clearDefault();
     final saved = Vehicle(
       id: 'v${_next++}',
       type: type,
@@ -70,6 +78,8 @@ class FakeVehicleRepository implements VehicleRepository {
       nickname: (nickname == null || nickname.trim().isEmpty)
           ? null
           : nickname.trim(),
+      manufacturingYear: manufacturingYear,
+      isDefault: isDefault,
     );
     items.add(saved);
     return saved;
@@ -83,6 +93,7 @@ class FakeVehicleRepository implements VehicleRepository {
     required String make,
     required String model,
     String? nickname,
+    int? manufacturingYear,
   }) async {
     _check();
     _unique(registration, id);
@@ -95,9 +106,47 @@ class FakeVehicleRepository implements VehicleRepository {
       nickname: (nickname == null || nickname.trim().isEmpty)
           ? null
           : nickname.trim(),
+      manufacturingYear: manufacturingYear,
+      isDefault: items.firstWhere((v) => v.id == id).isDefault,
     );
     items[items.indexWhere((v) => v.id == id)] = saved;
     return saved;
+  }
+
+  void _clearDefault() {
+    for (var i = 0; i < items.length; i++) {
+      final v = items[i];
+      if (v.isDefault) {
+        items[i] = Vehicle(
+          id: v.id,
+          type: v.type,
+          registration: v.registration,
+          make: v.make,
+          model: v.model,
+          nickname: v.nickname,
+          manufacturingYear: v.manufacturingYear,
+        );
+      }
+    }
+  }
+
+  @override
+  Future<Vehicle> setDefault(String id) async {
+    _check();
+    _clearDefault();
+    final i = items.indexWhere((v) => v.id == id);
+    final v = items[i];
+    items[i] = Vehicle(
+      id: v.id,
+      type: v.type,
+      registration: v.registration,
+      make: v.make,
+      model: v.model,
+      nickname: v.nickname,
+      manufacturingYear: v.manufacturingYear,
+      isDefault: true,
+    );
+    return items[i];
   }
 
   @override

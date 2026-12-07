@@ -102,7 +102,7 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> {
     // Something was booked, changed or cancelled elsewhere: reload.
     ref.listen<int>(bookingsRefreshProvider, (_, __) => _reload());
     return Scaffold(
-      appBar: AppBar(title: const Text('My bookings')),
+      appBar: AppBar(title: const Text('My Bookings')),
       bottomNavigationBar: navFor(ref, NavTab.bookings),
       body: SafeArea(
         child: Column(
@@ -228,7 +228,26 @@ class _BookingTile extends StatelessWidget {
                   BookingStatusChip(status: booking.status),
                 ],
               ),
-              const SizedBox(height: 12),
+              if (booking.vehicleLine != null) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Icon(Icons.two_wheeler,
+                        size: 16, color: scheme.onSurfaceVariant),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        booking.vehicleLine!,
+                        key: ValueKey('vehicle-line-${booking.id}'),
+                        style: textTheme.bodyMedium,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 8),
               Row(
                 children: [
                   Icon(Icons.event_outlined,

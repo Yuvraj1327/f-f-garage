@@ -244,13 +244,20 @@ class _FoundCard extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        place?.formattedAddress ??
-                            'Pinned location (${point.asQuery})',
+                        place?.formattedAddress ?? 'Pinned location',
                         key: const ValueKey('home-address'),
                         style: textTheme.titleSmall,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
+                      // No street address could be looked up: say so, and keep
+                      // the coordinates as small print rather than the headline.
+                      if (place == null)
+                        Text(
+                          'Address not available right now (${point.asQuery})',
+                          key: const ValueKey('home-address-fallback'),
+                          style: textTheme.bodySmall,
+                        ),
                       if (serviceable != null)
                         Text(
                           serviceable

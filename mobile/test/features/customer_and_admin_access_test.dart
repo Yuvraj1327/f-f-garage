@@ -77,7 +77,7 @@ void main() {
         ]),
       );
       await harness.pump(tester);
-      await tapText(tester, 'Browse services');
+      await openServices(tester);
 
       expect(find.text('General Service'), findsOneWidget);
       expect(find.text('Hidden Service'), findsNothing);
@@ -91,7 +91,7 @@ void main() {
         (tester) async {
       final harness = AppHarness(role: UserRole.customer);
       await harness.pump(tester);
-      await tapText(tester, 'Browse services');
+      await openServices(tester);
       await tapText(tester, 'Bike');
       expect(find.textContaining('No bike services are available'), findsOneWidget);
     });

@@ -15,6 +15,7 @@ from app.api.deps import (
     get_catalog_repository,
     get_coupon_repository,
     get_dashboard_repository,
+    get_experience_repository,
     get_extra_request_repository,
     get_garage_settings_repository,
     get_image_storage,
@@ -44,6 +45,7 @@ from tests.fakes_catalog import (
     FakeImageStorage,
     FakeServiceAreaRepository,
 )
+from tests.fakes_experience import FakeExperience
 from tests.fakes_garage import FakeGarageSettings
 from tests.fakes_payment import FakeGateway, FakePaymentRepository
 from tests.fakes_tracking import FakeTracking
@@ -97,6 +99,7 @@ class Ctx:
         self.assignments.extras = self.extras
         self.garage = FakeGarageSettings()
         self.vehicles = FakeVehicles()
+        self.experience = FakeExperience()
         self.tracking = FakeTracking(self.bookings, self.assignments, self.payments, self.profiles)
 
         app = create_app(self.settings)
@@ -105,6 +108,7 @@ class Ctx:
         app.dependency_overrides[get_image_storage] = lambda: self.storage
         app.dependency_overrides[get_garage_settings_repository] = lambda: self.garage
         app.dependency_overrides[get_vehicle_repository] = lambda: self.vehicles
+        app.dependency_overrides[get_experience_repository] = lambda: self.experience
         app.dependency_overrides[get_service_area_repository] = lambda: self.areas
         app.dependency_overrides[get_availability_repository] = lambda: self.availability
         app.dependency_overrides[get_availability_service] = lambda: AvailabilityService(

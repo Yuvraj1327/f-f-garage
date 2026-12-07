@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, ConfigDict
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from app.domain.enums import VehicleType
 from app.schemas.common import PatchModel, optional_text, single_line
@@ -26,6 +26,7 @@ Registration = Annotated[str, AfterValidator(normalize_registration)]
 Make = Annotated[str, single_line(2, 40)]
 Model = Annotated[str, single_line(1, 40)]
 Nickname = Annotated[str | None, optional_text(30)]
+Year = Annotated[int, Field(ge=1980, le=2100)]
 
 
 def _one_line_nickname(value: str | None) -> str | None:
@@ -40,16 +41,20 @@ class VehicleCreate(BaseModel):
     make: Make
     model: Model
     nickname: Annotated[Nickname, AfterValidator(_one_line_nickname)] = None
+    manufacturing_year: Year | None = None
+    is_default: bool = False
 
 
 class VehicleUpdate(PatchModel):
-    nullable = frozenset({"nickname"})
+    nullable = frozenset({"nickname", "manufacturing_year"})
 
     vehicle_type: VehicleType | None = None
     registration_number: Registration | None = None
     make: Make | None = None
     model: Model | None = None
     nickname: Annotated[Nickname, AfterValidator(_one_line_nickname)] = None
+    manufacturing_year: Year | None = None
+    is_default: bool | None = None
 
 
 class VehicleOut(BaseModel):
@@ -59,4 +64,6 @@ class VehicleOut(BaseModel):
     make: str
     model: str
     nickname: str | None = None
+    manufacturing_year: int | None = None
+    is_default: bool = False
     created_at: datetime

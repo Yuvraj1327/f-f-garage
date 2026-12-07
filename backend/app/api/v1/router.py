@@ -13,6 +13,7 @@ from app.api.v1.endpoints import (
     billing,
     bookings,
     catalog,
+    experience,
     health,
     maps,
     notifications,
@@ -46,3 +47,5 @@ api_router.include_router(notifications.router)
 api_router.include_router(support.router)
 api_router.include_router(maps.router)
 api_router.include_router(vehicles.router)
+api_router.include_router(experience.router)
+api_router.include_router(experience.admin_router)

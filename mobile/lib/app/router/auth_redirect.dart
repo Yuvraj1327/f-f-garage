@@ -49,6 +49,11 @@ String? authRedirect({
         // Garage details are the administrator's; the backend enforces it too.
         return role == UserRole.admin ? null : home;
       }
+      if (_isCustomerProfilePage(location)) {
+        // Payments, addresses and offers belong to customers; the backend
+        // enforces that too.
+        return role == UserRole.customer ? null : home;
+      }
       if (_isShared(location)) {
         return null;
       }
@@ -56,9 +61,16 @@ String? authRedirect({
   }
 }
 
-/// Screens every signed-in role may open: profile, support and settings.
+/// The profile pages that only make sense for a customer.
+bool _isCustomerProfilePage(String location) =>
+    _isInside(location, AppRoutes.paymentHistory) ||
+    _isInside(location, AppRoutes.addresses) ||
+    _isInside(location, AppRoutes.offers);
+
+/// Screens every signed-in role may open: profile (and its edit and FAQ
+/// pages), support and settings.
 bool _isShared(String location) =>
-    location == AppRoutes.profile ||
+    _isInside(location, AppRoutes.profile) ||
     location == AppRoutes.support ||
     _isInside(location, AppRoutes.settings);
 

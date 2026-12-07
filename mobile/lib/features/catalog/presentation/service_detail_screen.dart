@@ -23,6 +23,12 @@ class ServiceDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(browseServiceProvider(serviceId));
+    // Remember that this service was opened (once it has loaded).
+    if (value.hasValue) {
+      Future.microtask(
+        () => ref.read(recentlyViewedProvider.notifier).add(serviceId),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: Text(value.valueOrNull?.name ?? 'Service'),
@@ -141,7 +147,7 @@ class ServiceDetailView extends ConsumerWidget {
               if (!fits) ...[
                 const SizedBox(height: 12),
                 Text(
-                  'Not available for your ${vehicle!.make} ${vehicle.model}.',
+                  'Not available for your ${vehicle.make} ${vehicle.model}.',
                   key: const ValueKey('detail-unsupported'),
                   style: textTheme.bodyMedium?.copyWith(color: scheme.error),
                 ),

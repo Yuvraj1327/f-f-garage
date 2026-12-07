@@ -16,6 +16,7 @@ from app.db.booking_repository import BookingRepository, SupabaseBookingReposito
 from app.db.catalog_repository import CatalogRepository, SupabaseCatalogRepository
 from app.db.coupon_repository import CouponRepository, SupabaseCouponRepository
 from app.db.dashboard_repository import DashboardRepository, SupabaseDashboardRepository
+from app.db.experience_repository import ExperienceRepository, SupabaseExperienceRepository
 from app.db.extra_request_repository import (
     ExtraRequestRepository,
     SupabaseExtraRequestRepository,
@@ -44,6 +45,7 @@ from app.services.catalog_service import CatalogService
 from app.services.coupon_service import CouponService
 from app.services.driver_admin_service import DriverAdminService
 from app.services.driver_work_service import DriverWorkService
+from app.services.experience_service import ExperienceService
 from app.services.extra_request_service import ExtraRequestService
 from app.services.garage_settings_service import GarageSettingsService
 from app.services.geocoding_gateway import GeocodingGateway, GoogleGeocodingGateway
@@ -284,6 +286,26 @@ def get_dashboard_repository(settings: SettingsDep) -> DashboardRepository:
 
 
 DashboardRepositoryDep = Annotated[DashboardRepository, Depends(get_dashboard_repository)]
+
+
+def get_experience_repository(settings: SettingsDep) -> ExperienceRepository:
+    return SupabaseExperienceRepository(get_supabase_admin_client(settings))
+
+
+ExperienceRepositoryDep = Annotated[ExperienceRepository, Depends(get_experience_repository)]
+
+
+def get_experience_service(
+    repo: ExperienceRepositoryDep,
+    vehicles: VehicleRepositoryDep,
+    bookings: BookingRepositoryDep,
+    payments: PaymentRepositoryDep,
+    extras: ExtraRequestRepositoryDep,
+) -> ExperienceService:
+    return ExperienceService(repo, vehicles, bookings, payments, extras)
+
+
+ExperienceServiceDep = Annotated[ExperienceService, Depends(get_experience_service)]
 
 
 def get_booking_service(

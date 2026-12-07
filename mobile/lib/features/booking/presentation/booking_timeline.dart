@@ -5,7 +5,7 @@ import '../../../data/models/booking.dart';
 import '../../../data/models/enums.dart';
 
 /// Where one step of the progress timeline stands.
-enum StepState { done, active, upcoming, cancelled }
+enum TimelineStepState { done, active, upcoming, cancelled }
 
 class TimelineStep {
   const TimelineStep({
@@ -16,7 +16,7 @@ class TimelineStep {
   });
 
   final String label;
-  final StepState state;
+  final TimelineStepState state;
 
   /// When the booking reached this step (done, active and cancelled steps).
   final DateTime? at;
@@ -44,9 +44,9 @@ String timelineLabel(BookingStatus status) {
     case BookingStatus.assigned:
       return 'Driver assigned';
     case BookingStatus.onTheWay:
-      return 'Driver on the way';
+      return 'Mechanic on the way';
     case BookingStatus.inProgress:
-      return 'Service in progress';
+      return 'Service started';
     case BookingStatus.completed:
       return 'Service completed';
     case BookingStatus.cancelled:
@@ -95,12 +95,12 @@ List<TimelineStep> buildTimeline(Booking booking) {
       for (var i = 0; i <= reached; i++)
         TimelineStep(
           label: timelineLabel(bookingFlow[i]),
-          state: StepState.done,
+          state: TimelineStepState.done,
           at: timeOf(bookingFlow[i]),
         ),
       TimelineStep(
         label: timelineLabel(BookingStatus.cancelled),
-        state: StepState.cancelled,
+        state: TimelineStepState.cancelled,
         at: timeOf(BookingStatus.cancelled),
       ),
     ];
@@ -146,10 +146,10 @@ List<TimelineStep> buildTimeline(Booking booking) {
       TimelineStep(
         label: timelineLabel(bookingFlow[i]),
         state: i < current
-            ? StepState.done
+            ? TimelineStepState.done
             : i == current
-                ? (inFlight ? StepState.active : StepState.done)
-                : StepState.upcoming,
+                ? (inFlight ? TimelineStepState.active : TimelineStepState.done)
+                : TimelineStepState.upcoming,
         at: i <= current ? timeOf(bookingFlow[i]) : null,
         hint: hintFor(i),
       ),
@@ -192,20 +192,20 @@ class _StepRow extends StatelessWidget {
     final IconData icon;
     final Color color;
     switch (step.state) {
-      case StepState.done:
+      case TimelineStepState.done:
         icon = Icons.check_circle;
         color = scheme.secondary;
-      case StepState.active:
+      case TimelineStepState.active:
         icon = Icons.radio_button_checked;
         color = scheme.primary;
-      case StepState.upcoming:
+      case TimelineStepState.upcoming:
         icon = Icons.radio_button_unchecked;
         color = scheme.outline;
-      case StepState.cancelled:
+      case TimelineStepState.cancelled:
         icon = Icons.cancel;
         color = scheme.error;
     }
-    final muted = step.state == StepState.upcoming;
+    final muted = step.state == TimelineStepState.upcoming;
     return Semantics(
       label: '${step.label}, ${_stateWord(step.state)}'
           '${step.at == null ? '' : ', ${formatDateTime(step.at!)}'}',
@@ -240,7 +240,7 @@ class _StepRow extends StatelessWidget {
                       step.label,
                       style: textTheme.titleSmall?.copyWith(
                         color: muted ? scheme.outline : null,
-                        fontWeight: step.state == StepState.active
+                        fontWeight: step.state == TimelineStepState.active
                             ? FontWeight.w700
                             : null,
                       ),
@@ -260,15 +260,15 @@ class _StepRow extends StatelessWidget {
   }
 }
 
-String _stateWord(StepState state) {
+String _stateWord(TimelineStepState state) {
   switch (state) {
-    case StepState.done:
+    case TimelineStepState.done:
       return 'done';
-    case StepState.active:
+    case TimelineStepState.active:
       return 'in progress';
-    case StepState.upcoming:
+    case TimelineStepState.upcoming:
       return 'not yet';
-    case StepState.cancelled:
+    case TimelineStepState.cancelled:
       return 'cancelled';
   }
 }

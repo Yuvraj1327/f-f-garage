@@ -10,6 +10,8 @@ class Vehicle {
     required this.make,
     required this.model,
     this.nickname,
+    this.manufacturingYear,
+    this.isDefault = false,
   });
 
   /// Throws [FormatException] when a field is missing or has the wrong type.
@@ -20,6 +22,8 @@ class Vehicle {
         make: JsonReader.string(json, 'make'),
         model: JsonReader.string(json, 'model'),
         nickname: JsonReader.optionalString(json, 'nickname'),
+        manufacturingYear: JsonReader.optionalInteger(json, 'manufacturing_year'),
+        isDefault: json['is_default'] == true,
       );
 
   final String id;
@@ -30,6 +34,10 @@ class Vehicle {
   final String make;
   final String model;
   final String? nickname;
+  final int? manufacturingYear;
+
+  /// The vehicle the customer made their default (set on the server).
+  final bool isDefault;
 
   /// What the lists show as the title: the nickname, else "Make Model".
   String get title =>
