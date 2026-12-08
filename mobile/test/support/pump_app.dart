@@ -5,6 +5,7 @@ import 'package:ff_garage/core/media/image_picker_service.dart';
 import 'package:ff_garage/core/preferences/app_preferences.dart';
 import 'package:ff_garage/core/providers/core_providers.dart';
 import 'package:ff_garage/data/models/enums.dart';
+import 'package:ff_garage/data/models/user_profile.dart';
 import 'package:ff_garage/data/providers/data_providers.dart';
 import 'package:ff_garage/features/maps/map_providers.dart';
 import 'package:ff_garage/features/notifications/providers/notification_providers.dart';
@@ -13,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
+import 'fakes_admin_management.dart';
 import 'fakes_booking.dart';
 import 'fakes_catalog.dart';
 import 'fakes_driver.dart';
@@ -38,6 +40,9 @@ class AppHarness {
     FakeDashboardRepository? dashboard,
     FakeDriverWorkRepository? driverWork,
     FakeNotificationRepository? notifications,
+    FakeNotificationRepository? adminNotifications,
+    FakeAdminManagementRepository? management,
+    FakeReviewRepository? reviewRepo,
     FakeSupportRepository? support,
     FakeContactLauncher? contactLauncher,
     FakeMapsRepository? maps,
@@ -47,9 +52,12 @@ class AppHarness {
     FakeExperienceRepository? experience,
     FakeImagePicker? imagePicker,
     MemoryPreferences? preferences,
+    UserProfile? profile,
+    this.overrides = const [],
     this.mapsEnabled = false,
     Duration? pollInterval,
-  })  : imagePicker = imagePicker ?? FakeImagePicker(),
+  })  : profileRepo = FakeProfileRepository(profile ?? profileFor(role)),
+        imagePicker = imagePicker ?? FakeImagePicker(),
         garage = garage ?? FakeGarageSettingsRepository(),
         vehicles = vehicles ?? FakeVehicleRepository(),
         experience = experience ?? FakeExperienceRepository(),
@@ -59,6 +67,9 @@ class AppHarness {
         support = support ?? FakeSupportRepository(),
         contactLauncher = contactLauncher ?? FakeContactLauncher(),
         notifications = notifications ?? FakeNotificationRepository(),
+        adminNotifications = adminNotifications ?? FakeNotificationRepository(),
+        management = management ?? FakeAdminManagementRepository(),
+        reviewRepo = reviewRepo ?? FakeReviewRepository(),
         pollInterval = pollInterval ?? const Duration(days: 1),
         adminBookings = adminBookings ?? FakeAdminBookingRepository(),
         adminDrivers = adminDrivers ?? FakeAdminDriverRepository(),
@@ -74,6 +85,12 @@ class AppHarness {
   }
 
   final UserRole role;
+
+  /// The signed-in account's profile as the server returns it.
+  final FakeProfileRepository profileRepo;
+
+  /// Extra provider overrides (repositories a test replaces).
+  final List<Override> overrides;
   final FakeCatalogRepository catalog;
   final FakeServiceAreaRepository areas;
   final FakeAvailabilityRepository availability;
@@ -85,6 +102,15 @@ class AppHarness {
   late final FakeDashboardRepository dashboard;
   final FakeDriverWorkRepository driverWork;
   final FakeNotificationRepository notifications;
+
+  /// The signed-in administrator's own notification feed.
+  final FakeNotificationRepository adminNotifications;
+
+  /// Customers, reviews, revenue, refunds and reports for administrators.
+  final FakeAdminManagementRepository management;
+
+  /// A customer's own review of a booking.
+  final FakeReviewRepository reviewRepo;
   final FakeSupportRepository support;
   final FakeContactLauncher contactLauncher;
   final FakeMapsRepository maps;
@@ -126,9 +152,7 @@ class AppHarness {
           locationServiceProvider.overrideWithValue(location),
           mapViewBuilderProvider.overrideWithValue(mapView.build),
           authGatewayProvider.overrideWithValue(gateway),
-          profileRepositoryProvider.overrideWithValue(
-            FakeProfileRepository(profileFor(role)),
-          ),
+          profileRepositoryProvider.overrideWithValue(profileRepo),
           catalogRepositoryProvider.overrideWithValue(catalog),
           imagePickerServiceProvider.overrideWithValue(imagePicker),
           serviceAreaRepositoryProvider.overrideWithValue(areas),
@@ -141,6 +165,10 @@ class AppHarness {
           dashboardRepositoryProvider.overrideWithValue(dashboard),
           driverWorkRepositoryProvider.overrideWithValue(driverWork),
           notificationRepositoryProvider.overrideWithValue(notifications),
+          adminNotificationRepositoryProvider
+              .overrideWithValue(adminNotifications),
+          adminManagementRepositoryProvider.overrideWithValue(management),
+          reviewRepositoryProvider.overrideWithValue(reviewRepo),
           supportRepositoryProvider.overrideWithValue(support),
           garageSettingsRepositoryProvider.overrideWithValue(garage),
           vehicleRepositoryProvider.overrideWithValue(vehicles),
@@ -148,6 +176,7 @@ class AppHarness {
           preferencesStoreProvider.overrideWithValue(preferences),
           contactLauncherProvider.overrideWithValue(contactLauncher),
           trackingPollIntervalProvider.overrideWithValue(pollInterval),
+          ...overrides,
         ],
         child: const FfGarageApp(),
       ),

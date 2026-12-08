@@ -315,14 +315,53 @@ class FakeExperienceRepository implements ExperienceRepository {
 
   // Admin: not used by customer screens.
   @override
-  Future<List<HomeBanner>> adminBanners() async => bannerList;
+  Future<List<HomeBanner>> adminBanners() async {
+    _check();
+    return [...bannerList];
+  }
+
+  /// Banner saves the admin screen made, in order (id null = created).
+  final List<({String? id, Map<String, dynamic> body})> bannerSaves = [];
+  final List<String> deletedBanners = [];
 
   @override
-  Future<HomeBanner> saveBanner(String? id, Map<String, dynamic> body) =>
-      throw UnimplementedError();
+  Future<HomeBanner> saveBanner(String? id, Map<String, dynamic> body) async {
+    _check();
+    bannerSaves.add((id: id, body: body));
+    final old = id == null ? null : bannerList.firstWhere((b) => b.id == id);
+    final saved = HomeBanner(
+      id: id ?? 'banner-${_next++}',
+      title: (body['title'] as String?) ?? old!.title,
+      subtitle: body.containsKey('subtitle')
+          ? body['subtitle'] as String?
+          : old?.subtitle,
+      ctaLabel: body.containsKey('cta_label')
+          ? body['cta_label'] as String?
+          : old?.ctaLabel,
+      imageUrl: body.containsKey('image_url')
+          ? body['image_url'] as String?
+          : old?.imageUrl,
+      destination: body['destination'] == null
+          ? (old?.destination ?? BannerDestination.services)
+          : BannerDestination.fromApiValue(body['destination'] as String),
+      isActive: (body['is_active'] as bool?) ?? old?.isActive ?? true,
+      displayOrder: (body['display_order'] as int?) ?? old?.displayOrder ?? 0,
+    );
+    final index = bannerList.indexWhere((b) => b.id == saved.id);
+    if (index < 0) {
+      bannerList = [...bannerList, saved];
+    } else {
+      bannerList = [...bannerList]..[index] = saved;
+    }
+    return saved;
+  }
 
   @override
-  Future<void> deleteBanner(String id) => throw UnimplementedError();
+  Future<void> deleteBanner(String id) async {
+    _check();
+    deletedBanners.add(id);
+    bannerList = bannerList.where((b) => b.id != id).toList();
+  }
 
   @override
   Future<List<Faq>> adminFaqs() async => faqList;

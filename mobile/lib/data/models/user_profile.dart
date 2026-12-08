@@ -10,6 +10,7 @@ class UserProfile {
     this.phone,
     this.email,
     this.driverLoginId,
+    this.createdAt,
   });
 
   /// Throws [FormatException] when a required field is missing or malformed.
@@ -26,6 +27,7 @@ class UserProfile {
       phone: _optionalString(json, 'phone'),
       email: _optionalString(json, 'email'),
       driverLoginId: _optionalString(json, 'driver_login_id'),
+      createdAt: DateTime.tryParse(_optionalString(json, 'created_at') ?? ''),
     );
   }
 
@@ -38,6 +40,9 @@ class UserProfile {
 
   /// Only set for drivers.
   final String? driverLoginId;
+
+  /// When the account was created (null if the server did not say).
+  final DateTime? createdAt;
 
   /// A name to greet the user with.
   String get displayName {
@@ -57,6 +62,7 @@ class UserProfile {
       phone: phone ?? this.phone,
       email: email,
       driverLoginId: driverLoginId,
+      createdAt: createdAt,
     );
   }
 

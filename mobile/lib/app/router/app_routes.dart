@@ -98,6 +98,16 @@ abstract final class AppRoutes {
   static const String adminCoupons = '/admin/coupons';
   static const String adminAreas = '/admin/areas';
   static const String adminAvailability = '/admin/availability';
+  static const String adminBanners = '/admin/banners';
+  static const String adminPayments = '/admin/payments';
+
+  static const String adminCustomers = '/admin/customers';
+  static String adminCustomer(String id) => '/admin/customers/$id';
+  static const String adminReviews = '/admin/reviews';
+  static const String adminAnalytics = '/admin/analytics';
+  static const String adminRefunds = '/admin/refunds';
+  static const String adminReports = '/admin/reports';
+  static const String adminNotifications = '/admin/notifications';
 
   /// Placeholder id in the package/charge routes meaning "create a new one".
   static const String newItem = 'new';

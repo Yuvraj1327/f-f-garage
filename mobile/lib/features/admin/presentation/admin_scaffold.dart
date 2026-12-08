@@ -5,39 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/app_routes.dart';
 import '../../auth/presentation/sign_out.dart';
 import '../../auth/providers/auth_controller.dart';
+import '../notifications/admin_notifications_screen.dart';
+import 'admin_navigation.dart';
 
-/// Every top-level screen of the admin area.
-enum AdminSection {
-  dashboard('Dashboard', Icons.dashboard_outlined, Icons.dashboard, AppRoutes.adminHome),
-  bookings('Bookings', Icons.receipt_long_outlined, Icons.receipt_long, AppRoutes.adminBookings),
-  drivers('Drivers', Icons.badge_outlined, Icons.badge, AppRoutes.adminDrivers),
-  services('Services', Icons.build_outlined, Icons.build, AppRoutes.adminServices),
-  coupons('Coupons', Icons.local_offer_outlined, Icons.local_offer, AppRoutes.adminCoupons),
-  areas('Service Areas', Icons.location_on_outlined, Icons.location_on, AppRoutes.adminAreas),
-  availability('Availability', Icons.event_available_outlined, Icons.event_available,
-      AppRoutes.adminAvailability),
-  garage('Garage Details', Icons.storefront_outlined, Icons.storefront, AppRoutes.settingsGarage),
-  settings('Settings', Icons.settings_outlined, Icons.settings, AppRoutes.settings);
-
-  const AdminSection(this.label, this.icon, this.selectedIcon, this.route);
-
-  final String label;
-  final IconData icon;
-  final IconData selectedIcon;
-  final String route;
-}
-
-/// The sidebar's groups, in order. Settings sits at the bottom on its own.
-const List<(String, List<AdminSection>)> adminNavGroups = [
-  ('Overview', [AdminSection.dashboard]),
-  ('Operations', [AdminSection.bookings, AdminSection.drivers]),
-  ('Catalogue', [AdminSection.services, AdminSection.coupons]),
-  ('Setup', [
-    AdminSection.areas,
-    AdminSection.availability,
-    AdminSection.garage,
-  ]),
-];
+export 'admin_navigation.dart';
 
 /// Widths at which the layout changes: below [adminSidebarBreakpoint] the
 /// sidebar is a drawer; from [adminSidebarOpenBreakpoint] it starts expanded
@@ -80,8 +51,26 @@ class AdminScaffold extends ConsumerWidget {
         leading: leading,
         title: Text(title ?? section.label),
         bottom: bottom,
-        actions: [...?actions, const AdminProfileMenu(), const SizedBox(width: 8)],
+        actions: [
+          ...?actions,
+          if (section != AdminSection.notifications)
+            const AdminNotificationBell(),
+          const AdminProfileMenu(),
+          const SizedBox(width: 8)
+        ],
       );
+
+  /// Opens a destination chosen in the sidebar, the bottom bar or More.
+  void _open(BuildContext context, WidgetRef ref, AdminSection target) {
+    switch (target.action) {
+      case AdminNavAction.signOut:
+        confirmSignOut(context, ref);
+      case AdminNavAction.push:
+        context.push(target.route);
+      case AdminNavAction.go:
+        if (target != section) context.go(target.route);
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -106,19 +95,43 @@ class AdminScaffold extends ConsumerWidget {
               ),
             ),
             drawer: Drawer(
+              shape: const RoundedRectangleBorder(
+                borderRadius:
+                    BorderRadius.horizontal(right: Radius.circular(24)),
+              ),
+              clipBehavior: Clip.antiAlias,
               child: SafeArea(
-                child: AdminSidebar(section: section, collapsed: false, inDrawer: true),
+                child: AdminSidebar(
+                  section: section,
+                  collapsed: false,
+                  inDrawer: true,
+                  onSelect: (target) => _open(context, ref, target),
+                ),
               ),
             ),
             floatingActionButton: floatingActionButton,
             body: content,
+            bottomNavigationBar: AdminBottomNav(
+              section: section,
+              onSelect: (target) => _open(context, ref, target),
+              onMore: () => showAdminMoreSheet(
+                context,
+                current: section,
+                onSelect: (target) => _open(context, ref, target),
+              ),
+            ),
           );
         }
         final collapsed = ref.watch(adminSidebarCollapsedProvider) ??
             constraints.maxWidth < adminSidebarOpenBreakpoint;
         return Row(
           children: [
-            AdminSidebar(section: section, collapsed: collapsed, inDrawer: false),
+            AdminSidebar(
+              section: section,
+              collapsed: collapsed,
+              inDrawer: false,
+              onSelect: (target) => _open(context, ref, target),
+            ),
             VerticalDivider(
               width: 1,
               color: Theme.of(context).colorScheme.outlineVariant,
@@ -153,15 +166,19 @@ class AdminSidebar extends ConsumerWidget {
     required this.section,
     required this.collapsed,
     required this.inDrawer,
+    required this.onSelect,
   });
 
   final AdminSection section;
   final bool collapsed;
   final bool inDrawer;
 
+  /// Runs with the chosen destination, after the drawer (if any) has closed.
+  final ValueChanged<AdminSection> onSelect;
+
   void _open(BuildContext context, AdminSection target) {
     if (inDrawer) Navigator.of(context).pop();
-    if (target != section) context.go(target.route);
+    onSelect(target);
   }
 
   @override
@@ -204,11 +221,6 @@ class AdminSidebar extends ConsumerWidget {
           children: [
             _SidebarHeader(collapsed: collapsed),
             Expanded(child: nav),
-            Divider(height: 1, color: scheme.outlineVariant),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: item(AdminSection.settings),
-            ),
           ],
         ),
       ),
@@ -279,7 +291,10 @@ class _SidebarItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final color = selected ? scheme.primary : scheme.onSurfaceVariant;
+    final danger = section.action == AdminNavAction.signOut;
+    final color = danger
+        ? scheme.error
+        : (selected ? scheme.primary : scheme.onSurfaceVariant);
     final tile = Semantics(
       button: true,
       selected: selected,
@@ -309,7 +324,9 @@ class _SidebarItem extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: selected ? scheme.primary : scheme.onSurface,
+                          color: danger
+                              ? scheme.error
+                              : (selected ? scheme.primary : scheme.onSurface),
                           fontWeight:
                               selected ? FontWeight.w700 : FontWeight.w500,
                         ),

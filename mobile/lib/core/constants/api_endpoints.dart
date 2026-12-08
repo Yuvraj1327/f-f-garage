@@ -123,6 +123,28 @@ abstract final class ApiEndpoints {
   static const String adminFaqs = '/admin/faqs';
   static String adminFaq(String id) => '/admin/faqs/$id';
 
+  // Admin: every payment (search and filter)
+  static const String adminPayments = '/admin/payments';
+
+  // Admin: customers, reviews, analytics, refunds, reports, notifications
+  static const String adminCustomers = '/admin/customers';
+  static String adminCustomer(String id) => '/admin/customers/$id';
+  static const String adminReviews = '/admin/reviews';
+  static const String adminReviewSummary = '/admin/reviews/summary';
+  static String adminReview(String id) => '/admin/reviews/$id';
+  static const String adminRevenue = '/admin/analytics/revenue';
+  static const String adminRefunds = '/admin/refunds';
+  static String adminReport(String kind) => '/admin/reports/$kind';
+  static String adminReportExport(String kind) =>
+      '/admin/reports/$kind/export';
+  static const String adminNotifications = '/admin/notifications';
+  static const String adminNotificationsUnreadCount =
+      '/admin/notifications/unread-count';
+  static const String adminNotificationsRead = '/admin/notifications/read';
+
+  // Customer: rate a completed booking
+  static String bookingReview(String id) => '/bookings/$id/review';
+
   // Admin: dashboard figures
   static const String adminDashboard = '/admin/dashboard';
 

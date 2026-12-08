@@ -228,13 +228,29 @@ def test_invalid_profile_updates_are_422(world, payload: dict) -> None:
     assert world.repo.update_calls == []
 
 
-def test_drivers_and_admins_cannot_use_the_customer_update_endpoint(world) -> None:
-    for user in (world.driver, world.admin):
-        response = world.client.patch(
-            "/api/v1/profiles/me", headers=bearer(user.id), json={"full_name": "Hacked Name"}
-        )
-        assert response.status_code == 403
+def test_drivers_cannot_use_the_profile_update_endpoint(world) -> None:
+    response = world.client.patch(
+        "/api/v1/profiles/me", headers=bearer(world.driver.id), json={"full_name": "Hacked Name"}
+    )
+    assert response.status_code == 403
     assert world.repo.update_calls == []
+
+
+def test_admin_can_update_their_own_name_and_phone(world) -> None:
+    response = world.client.patch(
+        "/api/v1/profiles/me",
+        headers=bearer(world.admin.id),
+        json={"full_name": "Asha Verma", "phone": "9876543210"},
+    )
+    assert response.status_code == 200
+    assert response.json()["full_name"] == "Asha Verma"
+    assert response.json()["role"] == "admin"
+    # Only the admin's own row, and never role or activation.
+    assert [call[0] for call in world.repo.update_calls] == [str(world.admin.id)]
+    refused = world.client.patch(
+        "/api/v1/profiles/me", headers=bearer(world.admin.id), json={"role": "admin"}
+    )
+    assert refused.status_code == 422
 
 
 def test_unauthenticated_update_is_401(world) -> None:

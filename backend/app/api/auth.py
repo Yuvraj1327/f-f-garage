@@ -85,3 +85,7 @@ def require_roles(*allowed: UserRole):
 CustomerDep = Annotated[ProfileOut, Depends(require_roles(UserRole.CUSTOMER))]
 DriverDep = Annotated[ProfileOut, Depends(require_roles(UserRole.DRIVER))]
 AdminDep = Annotated[ProfileOut, Depends(require_roles(UserRole.ADMIN))]
+# Roles that manage their own name and phone (driver accounts are managed by an admin).
+SelfServiceDep = Annotated[
+    ProfileOut, Depends(require_roles(UserRole.CUSTOMER, UserRole.ADMIN))
+]

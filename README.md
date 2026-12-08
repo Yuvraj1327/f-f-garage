@@ -45,7 +45,7 @@ ff-garage/
       features/    auth/ (splash, customer/driver/admin login, controller), home/, profile/, catalog/ (customer browse + PIN check), booking/ (address, schedule, summary, history, details, edit), maps/ (map picker, map card, location field), admin/ (services, areas, availability)
     test/
   supabase/
-    migrations/                    11 versioned SQL migrations (06 = auth hardening, 07 = categories + availability, 08 = booking workflow, 09 = payment workflow, 10 = driver assignment workflow, 11 = tracking + notifications)
+    migrations/                    12 versioned SQL migrations (06 = auth hardening, 07 = categories + availability, 08 = booking workflow, 09 = payment workflow, 10 = driver assignment workflow, 11 = tracking + notifications, 12 = admin management: reviews, admin notifications, reporting functions)
     tests/                         shim + RLS/auth/catalog/booking/payment/assignment/tracking tests (01-07) + runner (test-only)
 ```
 
@@ -329,6 +329,28 @@ A successful payment produces one "Booking confirmed" notification, created only
 | `POST /api/v1/notifications/read` `{ids?}` | customer: mark those (or all) read; other people's ids are ignored |
 
 **Getting updates to the app.** There is no push connection in this phase. The app asks: the bell on the customer home polls the unread count (every 30 s while visible); when it goes up, booking screens reload; an open booking checks for changes every 30 s until it is completed or cancelled. Pull-to-refresh works everywhere. **Push (FCM) is not included:** it would need a Firebase project and device-token storage, and the `notifications` rows are what a backend sender would read; credentials would stay on the backend.
+
+## Admin management (customers, reviews, analytics, refunds, reports)
+
+Migration `20261210100000_admin_management.sql` adds a `reviews` table (one per completed booking, RLS: a customer reads and writes only their own, admins read all), widens the notification kinds with admin kinds (`admin_booking_paid`, `admin_booking_cancelled`, `admin_payment_review`, `admin_review_received`, fanned out to every active admin by triggers into the existing `notifications` table) and adds read-only SQL functions (customer list, review list/summary, revenue series, refund list, report rows) callable only by the backend's service role. **Apply it to Supabase before using these screens.** Existing payment and refund tables and calculations are not changed.
+
+Money follows the dashboard: collected = successful payments, refunded = recorded refunds, net = the difference. Dates are bucketed in `BUSINESS_TIMEZONE` (default Asia/Kolkata); weeks start on Monday; ranges are at most 366 days.
+
+| Method | Path (admin role unless noted) | Notes |
+|---|---|---|
+| GET | `/admin/customers` | `q`, `active`, `has_bookings`, `sort` (newest/name/bookings/spent), `limit`, `offset` |
+| GET | `/admin/customers/{id}` | Customer figures and their latest bookings |
+| GET | `/admin/reviews`, `/admin/reviews/summary` | Filters `status`, `rating`, `q`; summary has counts and average of published reviews |
+| PATCH | `/admin/reviews/{id}` | `{status: published \| hidden}` |
+| GET / POST | `/bookings/{id}/review` | Customer: read state / submit a 1-5 rating and optional comment on their own completed booking (409 if not completed or already reviewed) |
+| GET | `/admin/analytics/revenue` | `from`, `to`, `group` (day/week/month); every bucket in range, zero-filled, with totals |
+| GET | `/admin/refunds` | `q`, `date_from`, `date_to`, paging; each row links to its booking and payment; header total covers all pages |
+| GET | `/admin/reports/{bookings\|payments\|drivers}` | JSON preview (50 rows) for `from`/`to` |
+| GET | `/admin/reports/{kind}/export` | CSV (UTF-8 with BOM, up to 5,000 rows, cells starting `= + - @` are neutralised; `X-Report-Total`, `X-Report-Truncated` headers) |
+| GET | `/admin/notifications`, `/admin/notifications/unread-count` | The admin's own feed |
+| POST | `/admin/notifications/read` | `{ids?}`; other people's ids are ignored |
+
+In the app, the admin **More** menu opens Customers, Reviews, Analytics, Refunds, Reports and Notifications (the bell in the admin app bar shows the unread count). Reports "Copy CSV" puts the server-generated CSV on the clipboard; a file download/share is not included.
 
 ## UI polish and support (Phase 8)
 

@@ -30,4 +30,23 @@ class PaymentApiService {
       asJsonObjectList(
         await _client.get(ApiEndpoints.bookingPayments(bookingId)),
       );
+
+  /// Admin: one page of every customer's payments, newest first.
+  Future<Map<String, dynamic>> adminList({
+    String? status,
+    bool? needsReview,
+    int limit = 25,
+    int offset = 0,
+  }) async =>
+      asJsonObject(
+        await _client.get(
+          ApiEndpoints.adminPayments,
+          queryParameters: {
+            if (status != null) 'status': status,
+            if (needsReview != null) 'needs_review': needsReview,
+            'limit': limit,
+            'offset': offset,
+          },
+        ),
+      );
 }

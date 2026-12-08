@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.auth import CurrentUserDep, CustomerDep
+from app.api.auth import CurrentUserDep, SelfServiceDep
 from app.api.deps import ProfileServiceDep
 from app.schemas.profile import ProfileOut, ProfileUpdate
 
@@ -27,14 +27,14 @@ def read_my_profile(user: CurrentUserDep) -> ProfileOut:
 @router.patch(
     "/me",
     response_model=ProfileOut,
-    summary="Update my profile (customers only)",
+    summary="Update my profile (customers and admins)",
     responses=_AUTH_RESPONSES,
 )
 def update_my_profile(
     changes: ProfileUpdate,
-    user: CustomerDep,
+    user: SelfServiceDep,
     service: ProfileServiceDep,
 ) -> ProfileOut:
-    """Customers can change their name and phone. Driver details are managed by an admin,
-    and role / activation fields can never be changed here."""
+    """Customers and admins can change their own name and phone. Driver details are managed by
+    an admin, and role / activation fields can never be changed here."""
     return service.update_own_profile(user, changes)

@@ -8,6 +8,7 @@ from app.api.v1.endpoints import (
     admin_dashboard,
     admin_drivers,
     admin_garage,
+    admin_management,
     admin_service_areas,
     assignments,
     billing,
@@ -49,3 +50,10 @@ api_router.include_router(maps.router)
 api_router.include_router(vehicles.router)
 api_router.include_router(experience.router)
 api_router.include_router(experience.admin_router)
+api_router.include_router(admin_management.customers_router)
+api_router.include_router(admin_management.reviews_router)
+api_router.include_router(admin_management.customer_review_router)
+api_router.include_router(admin_management.analytics_router)
+api_router.include_router(admin_management.refunds_router)
+api_router.include_router(admin_management.reports_router)
+api_router.include_router(admin_management.notifications_router)

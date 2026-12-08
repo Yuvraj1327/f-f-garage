@@ -11,8 +11,8 @@ from app.domain.enums import BookingStatus
 
 
 class NotificationKind(StrEnum):
-    """Must match the `notifications_kind_known` constraint in migration 11
-    (tests/test_tracking_rules.py checks)."""
+    """Must match the latest `notifications_kind_known` constraint in supabase/migrations
+    (tests/test_tracking_rules.py checks). The `admin_*` kinds go to administrators only."""
 
     BOOKING_CONFIRMED = "booking_confirmed"
     PAYMENT_FAILED = "payment_failed"
@@ -23,6 +23,12 @@ class NotificationKind(StrEnum):
     SERVICE_STARTED = "service_started"
     SERVICE_COMPLETED = "service_completed"
     BOOKING_CANCELLED = "booking_cancelled"
+    EXTRA_CHARGE_REQUESTED = "extra_charge_requested"
+    REFUND_RECORDED = "refund_recorded"
+    ADMIN_BOOKING_PAID = "admin_booking_paid"
+    ADMIN_BOOKING_CANCELLED = "admin_booking_cancelled"
+    ADMIN_PAYMENT_REVIEW = "admin_payment_review"
+    ADMIN_REVIEW_RECEIVED = "admin_review_received"
 
 
 class TimelineEvent(BaseModel):

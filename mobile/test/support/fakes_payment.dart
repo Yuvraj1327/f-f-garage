@@ -67,6 +67,32 @@ class FakePaymentRepository implements PaymentRepository {
   /// What the "server" answers to a verify. Null = verified, booking paid.
   PaymentResult? verifyResult;
 
+  /// What the admin payments list returns.
+  List<AdminPayment> adminPayments = [];
+  ApiException? adminListError;
+  final List<({PaymentStatus? status, bool? needsReview, int offset})>
+      adminListCalls = [];
+
+  @override
+  Future<AdminPaymentPage> adminList({
+    PaymentStatus? status,
+    bool? needsReview,
+    int limit = 25,
+    int offset = 0,
+  }) async {
+    adminListCalls
+        .add((status: status, needsReview: needsReview, offset: offset));
+    if (adminListError != null) throw adminListError!;
+    final rows = adminPayments
+        .where((p) => status == null || p.payment.status == status)
+        .where((p) => needsReview != true || p.needsReview)
+        .toList();
+    return AdminPaymentPage(
+      items: rows.skip(offset).take(limit).toList(),
+      total: rows.length,
+    );
+  }
+
   final List<String> starts = [];
   final List<({String paymentId, CheckoutSuccess result})> verifies = [];
   final List<String> cancels = [];

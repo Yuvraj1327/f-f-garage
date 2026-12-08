@@ -14,6 +14,7 @@ import '../../auth/providers/auth_controller.dart';
 import '../../booking/presentation/booking_widgets.dart';
 import '../providers/admin_providers.dart';
 import 'admin_scaffold.dart';
+import 'revenue_figures.dart';
 
 /// The admin dashboard: real figures from the server (bookings per status,
 /// revenue, active drivers), the newest bookings and quick actions. Every
@@ -37,7 +38,7 @@ class AdminHomeScreen extends ConsumerWidget {
     final recent = ref.watch(adminRecentBookingsProvider);
 
     final breakdown = _Panel(
-      title: 'Booking status',
+      title: 'Booking status breakdown',
       child: AsyncView<AdminDashboard>(
         value: dashboard,
         loading: const _PanelLoading(),
@@ -57,6 +58,15 @@ class AdminHomeScreen extends ConsumerWidget {
         loading: const _PanelLoading(),
         onRetry: () => ref.invalidate(adminRecentBookingsProvider),
         builder: (items) => _RecentBookings(items: items),
+      ),
+    );
+    final revenue = _Panel(
+      title: 'Revenue overview',
+      child: AsyncView<AdminDashboard>(
+        value: dashboard,
+        loading: const _PanelLoading(),
+        onRetry: () => ref.invalidate(adminDashboardProvider),
+        builder: (data) => _RevenueOverview(data: data),
       ),
     );
     const quick = _Panel(title: 'Quick actions', child: _QuickActions());
@@ -83,20 +93,33 @@ class AdminHomeScreen extends ConsumerWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(flex: 3, child: recentPanel),
+                        Expanded(
+                          flex: 3,
+                          child: Column(children: [
+                            recentPanel,
+                            const SizedBox(height: 16),
+                            revenue
+                          ]),
+                        ),
                         const SizedBox(width: 16),
                         Expanded(
                           flex: 2,
-                          child: Column(children: [breakdown, const SizedBox(height: 16), quick]),
+                          child: Column(children: [
+                            quick,
+                            const SizedBox(height: 16),
+                            breakdown
+                          ]),
                         ),
                       ],
                     )
                   else ...[
                     quick,
                     const SizedBox(height: 16),
+                    recentPanel,
+                    const SizedBox(height: 16),
                     breakdown,
                     const SizedBox(height: 16),
-                    recentPanel,
+                    revenue,
                   ],
                 ],
               );
@@ -221,12 +244,13 @@ class _StatCards extends ConsumerWidget {
             card('stat-drivers', 'Active drivers', '${data.activeDrivers}',
                 Icons.badge_outlined, scheme.primary,
                 onTap: () => context.go(AppRoutes.adminDrivers)),
-            card('stat-revenue', 'Revenue', formatMoney(data.revenueNet),
+            card('stat-revenue', 'Total revenue', formatMoney(data.revenueNet),
                 Icons.payments_outlined, scheme.secondary,
                 note: data.revenueRefunded > 0
                     ? '${formatMoney(data.revenueCollected)} collected, '
                         '${formatMoney(data.revenueRefunded)} refunded'
-                    : 'Collected through the gateway'),
+                    : 'Collected through the gateway',
+                onTap: () => context.go(AppRoutes.adminPayments)),
           ],
         );
       },
@@ -480,6 +504,93 @@ class _Empty extends StatelessWidget {
   }
 }
 
+// ---- revenue overview -----------------------------------------------------------------
+
+/// Money collected, refunded and kept, straight from the payments the server
+/// has recorded. Nothing is estimated or projected.
+class _RevenueOverview extends StatelessWidget {
+  const _RevenueOverview({required this.data});
+
+  final AdminDashboard data;
+
+  @override
+  Widget build(BuildContext context) {
+    if (data.revenueCollected <= 0) {
+      return const _Empty(
+        key: ValueKey('revenue-empty'),
+        icon: Icons.payments_outlined,
+        message:
+            'No payments collected yet. Revenue appears with the first paid booking.',
+      );
+    }
+    final scheme = Theme.of(context).colorScheme;
+    final refundShare =
+        (data.revenueRefunded / data.revenueCollected).clamp(0.0, 1.0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        RevenueFigures(data: data),
+        const SizedBox(height: 14),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: SizedBox(
+            height: 10,
+            child: Row(
+              children: [
+                Expanded(
+                  flex: ((1 - refundShare) * 1000).round(),
+                  child: ColoredBox(color: scheme.primary),
+                ),
+                if (refundShare > 0)
+                  Expanded(
+                    flex: (refundShare * 1000).round().clamp(1, 1000),
+                    child: ColoredBox(color: scheme.error),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            _Legend(color: scheme.primary, label: 'Kept'),
+            const SizedBox(width: 16),
+            _Legend(color: scheme.error, label: 'Refunded'),
+          ],
+        ),
+        const SizedBox(height: 4),
+        TextButton.icon(
+          key: const ValueKey('view-payments'),
+          onPressed: () => context.go(AppRoutes.adminPayments),
+          icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
+          label: const Text('View payments'),
+        ),
+      ],
+    );
+  }
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(label, style: Theme.of(context).textTheme.labelMedium),
+        ],
+      );
+}
+
 // ---- quick actions --------------------------------------------------------------------
 
 class _QuickActions extends StatelessWidget {
@@ -487,28 +598,78 @@ class _QuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget action(String key, IconData icon, String label, VoidCallback onTap) =>
-        FilledButton.tonalIcon(
-          key: ValueKey(key),
-          onPressed: onTap,
-          icon: Icon(icon, size: 18),
-          label: Text(label),
+    Widget action(
+            String key, IconData icon, String label, VoidCallback onTap) =>
+        _QuickAction(
+            key: ValueKey(key), icon: icon, label: label, onTap: onTap);
+    final actions = [
+      action('quick-service', Icons.build_outlined, 'Add service',
+          () => context.push(AppRoutes.adminServiceNew)),
+      action('quick-driver', Icons.person_add_alt, 'Add driver',
+          () => context.push(AppRoutes.adminDriverNew)),
+      action('quick-coupon', Icons.local_offer_outlined, 'Coupons',
+          () => context.go(AppRoutes.adminCoupons)),
+      action('quick-area', Icons.location_on_outlined, 'Service areas',
+          () => context.go(AppRoutes.adminAreas)),
+      action('quick-availability', Icons.event_available_outlined,
+          'Availability', () => context.go(AppRoutes.adminAvailability)),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = 10.0;
+        final columns = constraints.maxWidth >= 420 ? 3 : 2;
+        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [for (final a in actions) SizedBox(width: width, child: a)],
         );
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        action('quick-service', Icons.build_outlined, 'Add service',
-            () => context.push(AppRoutes.adminServiceNew)),
-        action('quick-driver', Icons.person_add_alt, 'Add driver',
-            () => context.push(AppRoutes.adminDriverNew)),
-        action('quick-coupon', Icons.local_offer_outlined, 'Coupons',
-            () => context.go(AppRoutes.adminCoupons)),
-        action('quick-area', Icons.location_on_outlined, 'Service areas',
-            () => context.go(AppRoutes.adminAreas)),
-        action('quick-availability', Icons.event_available_outlined,
-            'Availability', () => context.go(AppRoutes.adminAvailability)),
-      ],
+      },
+    );
+  }
+}
+
+/// A blue tile: icon above a short label.
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.primaryContainer.withValues(alpha: 0.6),
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+          child: Column(
+            children: [
+              Icon(icon, size: 24, color: scheme.primary),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -6,6 +6,12 @@ from fastapi import Depends, Request
 
 from app.core.config import Settings
 from app.core.security import TokenVerifier
+from app.db.admin_management_repository import (
+    AdminInsightsRepository,
+    ReviewRepository,
+    SupabaseAdminInsightsRepository,
+    SupabaseReviewRepository,
+)
 from app.db.assignment_repository import AssignmentRepository, SupabaseAssignmentRepository
 from app.db.auth_admin import AuthAdminGateway, SupabaseAuthAdminGateway
 from app.db.availability_repository import (
@@ -37,6 +43,7 @@ from app.db.tracking_repository import (
     TrackingRepository,
 )
 from app.db.vehicle_repository import SupabaseVehicleRepository, VehicleRepository
+from app.services.admin_management_service import AdminManagementService
 from app.services.assignment_service import AssignmentService
 from app.services.availability_service import AvailabilityService
 from app.services.billing_service import BillingService
@@ -56,6 +63,7 @@ from app.services.notification_service import NotificationService
 from app.services.payment_gateway import PaymentGateway, RazorpayGateway
 from app.services.payment_service import PaymentService
 from app.services.profile_service import ProfileService
+from app.services.review_service import ReviewService
 from app.services.service_area_service import ServiceAreaService
 from app.services.vehicle_service import VehicleService
 
@@ -435,3 +443,43 @@ def get_maps_service(
 
 
 MapsServiceDep = Annotated[MapsService, Depends(get_maps_service)]
+
+
+def get_admin_insights_repository(settings: SettingsDep) -> AdminInsightsRepository:
+    return SupabaseAdminInsightsRepository(get_supabase_admin_client(settings))
+
+
+AdminInsightsRepositoryDep = Annotated[
+    AdminInsightsRepository, Depends(get_admin_insights_repository)
+]
+
+
+def get_review_repository(settings: SettingsDep) -> ReviewRepository:
+    return SupabaseReviewRepository(get_supabase_admin_client(settings))
+
+
+ReviewRepositoryDep = Annotated[ReviewRepository, Depends(get_review_repository)]
+
+
+def get_admin_management_service(
+    insights: AdminInsightsRepositoryDep,
+    bookings: BookingRepositoryDep,
+    settings: SettingsDep,
+) -> AdminManagementService:
+    return AdminManagementService(insights, bookings, settings)
+
+
+AdminManagementServiceDep = Annotated[
+    AdminManagementService, Depends(get_admin_management_service)
+]
+
+
+def get_review_service(
+    reviews: ReviewRepositoryDep,
+    bookings: BookingRepositoryDep,
+    insights: AdminInsightsRepositoryDep,
+) -> ReviewService:
+    return ReviewService(reviews, bookings, insights)
+
+
+ReviewServiceDep = Annotated[ReviewService, Depends(get_review_service)]

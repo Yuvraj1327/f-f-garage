@@ -13,6 +13,14 @@ class RecordedRequest {
   final Object? body;
 }
 
+/// A non-JSON answer (a CSV file) with its response headers.
+class RawText {
+  const RawText(this.text, {this.headers = const {}});
+
+  final String text;
+  final Map<String, String> headers;
+}
+
 /// An [ApiClient] whose "server" is a function; every request is recorded.
 class StubApi {
   StubApi(this.respond) {
@@ -50,6 +58,16 @@ class _Adapter implements HttpClientAdapter {
     );
     _api.requests.add(request);
     final (status, body) = _api.respond(request);
+    if (body is RawText) {
+      return ResponseBody.fromString(
+        body.text,
+        status,
+        headers: {
+          Headers.contentTypeHeader: ['text/csv; charset=utf-8'],
+          for (final e in body.headers.entries) e.key: [e.value],
+        },
+      );
+    }
     return ResponseBody.fromString(
       body == null ? '' : jsonEncode(body),
       status,

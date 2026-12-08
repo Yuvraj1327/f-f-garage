@@ -11,15 +11,19 @@ UserProfile profileFor(
   UserRole role, {
   bool isActive = true,
   String? fullName = 'Test User',
+  String? email,
+  String? phone = '+919876543210',
+  DateTime? createdAt,
 }) =>
     UserProfile(
       id: '11111111-1111-1111-1111-111111111111',
       role: role,
       isActive: isActive,
       fullName: fullName,
-      phone: '+919876543210',
-      email: role == UserRole.driver ? null : 'user@example.com',
+      phone: phone,
+      email: role == UserRole.driver ? null : (email ?? 'user@example.com'),
       driverLoginId: role == UserRole.driver ? 'ravi01' : null,
+      createdAt: createdAt,
     );
 
 class FakeAuthGateway implements AuthGateway {

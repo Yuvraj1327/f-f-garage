@@ -17,15 +17,28 @@ U, B = uuid.uuid4(), uuid.uuid4()
 NOW = "2026-10-21T10:00:00+00:00"
 
 
+MIGRATIONS = sorted((Path(__file__).parents[2] / "supabase/migrations").glob("*.sql"))
+
+
 def test_notification_kinds_match_the_database_constraint() -> None:
-    sql = MIGRATION.read_text()
-    block = sql[sql.index("notifications_kind_known") : sql.index("notifications_text_not_blank")]
+    """The LAST migration that (re)defines the constraint is the one in force."""
+    block = ""
+    for migration in MIGRATIONS:
+        sql = migration.read_text()
+        for start in re.finditer(r"add constraint notifications_kind_known check", sql):
+            block = sql[start.end() : sql.index(");", start.end())]
+    initial = MIGRATION.read_text()
+    if not block:
+        first = initial.index("notifications_kind_known")
+        block = initial[first : initial.index("notifications_text_not_blank")]
     assert set(re.findall(r"'([a-z_]+)'", block)) == {k.value for k in NotificationKind}
 
 
 def test_every_kind_is_written_by_a_trigger() -> None:
-    sql = MIGRATION.read_text()
-    used = set(re.findall(r"notify_customer\([^,]+,\s*'([a-z_]+)'", sql))
+    used: set[str] = set()
+    for migration in MIGRATIONS:
+        sql = migration.read_text()
+        used |= set(re.findall(r"notify_(?:customer|admins)\([^,]+,\s*'([a-z_]+)'", sql))
     assert used == {k.value for k in NotificationKind}
 
 

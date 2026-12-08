@@ -21,6 +21,7 @@ import '../providers/booking_providers.dart';
 import 'bill_section.dart';
 import 'booking_timeline.dart';
 import 'booking_widgets.dart';
+import 'review_section.dart';
 
 /// One booking: status, what was booked, where and when, the price, and the
 /// actions the server says are allowed right now (change, cancel).
@@ -328,6 +329,8 @@ class _Body extends StatelessWidget {
           title: 'Progress',
           children: [BookingTimeline(booking: booking)],
         ),
+        if (booking.status == BookingStatus.completed)
+          ReviewSection(bookingId: booking.id),
         if (booking.driver != null && !booking.isCancelled)
           SectionCard(
             title: 'Your driver',

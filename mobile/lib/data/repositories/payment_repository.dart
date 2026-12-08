@@ -1,4 +1,5 @@
 import '../../core/network/api_exception.dart';
+import '../models/enums.dart';
 import '../models/payment.dart';
 import '../services/payment_api_service.dart';
 
@@ -42,6 +43,24 @@ class PaymentRepository {
       throw ApiException.invalidResponse();
     }
   }
+
+  /// Admin: one page of every payment, newest first. [status] filters by a
+  /// [PaymentStatus]; [needsReview] keeps only payments that need a person.
+  Future<AdminPaymentPage> adminList({
+    PaymentStatus? status,
+    bool? needsReview,
+    int limit = 25,
+    int offset = 0,
+  }) async =>
+      _parse(
+        await _service.adminList(
+          status: status?.apiValue,
+          needsReview: needsReview,
+          limit: limit,
+          offset: offset,
+        ),
+        AdminPaymentPage.fromJson,
+      );
 
   T _parse<T>(Map<String, dynamic> json, T Function(Map<String, dynamic>) parse) {
     try {

@@ -3,9 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/models/place.dart';
+import '../../features/admin/analytics/admin_analytics_screen.dart';
 import '../../features/admin/areas/admin_areas_screen.dart';
 import '../../features/admin/coupons/admin_coupons_screen.dart';
 import '../../features/admin/availability/admin_availability_screen.dart';
+import '../../features/admin/banners/admin_banners_screen.dart';
+import '../../features/admin/payments/admin_payments_screen.dart';
+import '../../features/admin/profile/admin_profile_screen.dart';
 import '../../features/admin/bookings/admin_booking_detail_screen.dart';
 import '../../features/admin/bookings/admin_bookings_screen.dart';
 import '../../features/admin/catalog/admin_categories_screen.dart';
@@ -15,10 +19,16 @@ import '../../features/admin/catalog/admin_services_screen.dart';
 import '../../features/admin/catalog/charge_form_screen.dart';
 import '../../features/admin/catalog/package_form_screen.dart';
 import '../../features/admin/catalog/service_form_screen.dart';
+import '../../features/admin/customers/admin_customer_detail_screen.dart';
+import '../../features/admin/customers/admin_customers_screen.dart';
 import '../../features/admin/drivers/admin_driver_detail_screen.dart';
 import '../../features/admin/drivers/admin_drivers_screen.dart';
 import '../../features/admin/drivers/driver_create_screen.dart';
+import '../../features/admin/notifications/admin_notifications_screen.dart';
 import '../../features/admin/presentation/admin_home_screen.dart';
+import '../../features/admin/refunds/admin_refunds_screen.dart';
+import '../../features/admin/reports/admin_reports_screen.dart';
+import '../../features/admin/reviews/admin_reviews_screen.dart';
 import '../../features/auth/presentation/customer_login_screen.dart';
 import '../../features/auth/presentation/staff_login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
@@ -72,10 +82,17 @@ class _ProfileRoute extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final role = ref.watch(authControllerProvider.select((s) => s.profile?.role));
-    return role == UserRole.customer
-        ? const CustomerProfileScreen()
-        : const ProfileScreen();
+    final role =
+        ref.watch(authControllerProvider.select((s) => s.profile?.role));
+    switch (role) {
+      case UserRole.customer:
+        return const CustomerProfileScreen();
+      case UserRole.admin:
+        return const AdminProfileScreen();
+      case UserRole.driver:
+      case null:
+        return const ProfileScreen();
+    }
   }
 }
 
@@ -348,6 +365,55 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'availability',
             name: 'admin-availability',
             builder: (context, state) => const AdminAvailabilityScreen(),
+          ),
+          GoRoute(
+            path: 'banners',
+            name: 'admin-banners',
+            builder: (context, state) => const AdminBannersScreen(),
+          ),
+          GoRoute(
+            path: 'payments',
+            name: 'admin-payments',
+            builder: (context, state) => const AdminPaymentsScreen(),
+          ),
+          GoRoute(
+            path: 'customers',
+            name: 'admin-customers',
+            builder: (context, state) => const AdminCustomersScreen(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                name: 'admin-customer',
+                builder: (context, state) => AdminCustomerDetailScreen(
+                  customerId: state.pathParameters['id']!,
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'reviews',
+            name: 'admin-reviews',
+            builder: (context, state) => const AdminReviewsScreen(),
+          ),
+          GoRoute(
+            path: 'analytics',
+            name: 'admin-analytics',
+            builder: (context, state) => const AdminAnalyticsScreen(),
+          ),
+          GoRoute(
+            path: 'refunds',
+            name: 'admin-refunds',
+            builder: (context, state) => const AdminRefundsScreen(),
+          ),
+          GoRoute(
+            path: 'reports',
+            name: 'admin-reports',
+            builder: (context, state) => const AdminReportsScreen(),
+          ),
+          GoRoute(
+            path: 'notifications',
+            name: 'admin-notifications',
+            builder: (context, state) => const AdminNotificationsScreen(),
           ),
           GoRoute(
             path: 'bookings',

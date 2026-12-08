@@ -206,3 +206,49 @@ class CheckoutDismissed extends CheckoutResult {
 class CheckoutPending extends CheckoutResult {
   const CheckoutPending();
 }
+
+/// A payment as an admin sees it: the payment plus whose it is and whether it
+/// needs a person to look at it (`GET /admin/payments`).
+class AdminPayment {
+  const AdminPayment({
+    required this.payment,
+    required this.customerId,
+    this.needsReview = false,
+    this.reviewReason,
+  });
+
+  factory AdminPayment.fromJson(Map<String, dynamic> json) => AdminPayment(
+        payment: Payment.fromJson(json),
+        customerId: JsonReader.string(json, 'customer_id'),
+        needsReview: json['needs_review'] == true,
+        reviewReason: JsonReader.optionalString(json, 'review_reason'),
+      );
+
+  final Payment payment;
+  final String customerId;
+  final bool needsReview;
+  final String? reviewReason;
+}
+
+/// One page of [AdminPayment]s and how many match in all.
+class AdminPaymentPage {
+  const AdminPaymentPage({required this.items, required this.total});
+
+  factory AdminPaymentPage.fromJson(Map<String, dynamic> json) {
+    final raw = json['items'];
+    if (raw is! List) throw const FormatException('items must be a list');
+    return AdminPaymentPage(
+      items: [
+        for (final row in raw)
+          if (row is Map)
+            AdminPayment.fromJson(Map<String, dynamic>.from(row))
+          else
+            throw const FormatException('payment must be an object'),
+      ],
+      total: JsonReader.integer(json, 'total'),
+    );
+  }
+
+  final List<AdminPayment> items;
+  final int total;
+}

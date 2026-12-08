@@ -41,12 +41,18 @@ CUSTOMER_ONLY_PREFIXES = (
 )
 
 
+# Customers and admins edit their own name and phone; drivers' details are managed by an admin.
+SELF_SERVICE = {("PATCH", "/api/v1/profiles/me")}
+
+
 def required_role(method: str, path: str) -> str | None:
-    """The only role allowed, 'any' for every signed-in role, None for public."""
+    """The role(s) allowed (comma separated), 'any' for every signed-in role, None for public."""
     if path in PUBLIC:
         return None
     if (method, path) in ANY_ROLE:
         return "any"
+    if (method, path) in SELF_SERVICE:
+        return "customer,admin"
     if path.startswith("/api/v1/admin/"):
         return "admin"
     if path.startswith("/api/v1/driver/"):
@@ -95,7 +101,7 @@ def test_wrong_role_is_forbidden_and_right_role_is_let_in(ctx: Ctx, who):  # noq
         if need is None:
             continue
         status = call(ctx, method, path, headers).status_code
-        if need in ("any", who):
+        if need == "any" or who in need.split(","):
             assert status not in (401, 403), f"{who} was refused {method} {path} ({status})"
         else:
             assert status == 403, f"{who} got {status} from {method} {path}"

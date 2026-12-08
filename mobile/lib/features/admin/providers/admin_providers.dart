@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/preferences/app_preferences.dart';
+import '../../../data/models/admin_management.dart';
 import '../../../data/models/availability.dart';
 import '../../../data/models/booking.dart';
 import '../../../data/models/catalog.dart';
@@ -9,6 +13,7 @@ import '../../../data/models/enums.dart';
 import '../../../data/models/service_area.dart';
 import '../../../data/providers/data_providers.dart';
 import '../../catalog/providers/catalog_providers.dart';
+import '../../notifications/providers/notification_providers.dart';
 
 /// Every service, including inactive ones, for the admin lists.
 final adminServicesProvider = FutureProvider.autoDispose
@@ -114,4 +119,26 @@ final adminRecentBookingsProvider =
       .watch(adminBookingRepositoryProvider)
       .list(limit: dashboardRecentCount);
   return page.items;
+});
+
+/// One customer with their latest bookings.
+final adminCustomerProvider =
+    FutureProvider.autoDispose.family<AdminCustomerDetail, String>(
+  (ref, id) => ref.watch(adminManagementRepositoryProvider).customer(id),
+);
+
+/// Review totals and the star breakdown above the reviews list.
+final adminReviewSummaryProvider = FutureProvider.autoDispose<ReviewSummary>(
+  (ref) => ref.watch(adminManagementRepositoryProvider).reviewSummary(),
+);
+
+/// How many of the administrator's own notifications are unread. It checks again
+/// every [trackingPollIntervalProvider] while something is watching it.
+final adminUnreadCountProvider = FutureProvider.autoDispose<int>((ref) async {
+  if (ref.watch(notificationPrefsProvider.select((p) => p.autoRefresh))) {
+    final timer =
+        Timer(ref.watch(trackingPollIntervalProvider), ref.invalidateSelf);
+    ref.onDispose(timer.cancel);
+  }
+  return ref.watch(adminNotificationRepositoryProvider).unreadCount();
 });

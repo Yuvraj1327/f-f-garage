@@ -9,7 +9,9 @@
 create or replace function test_helpers.kinds(p_booking uuid)
 returns text language sql as $$
   select coalesce(string_agg(kind, ',' order by seq), '')
-  from public.notifications where booking_id = p_booking;
+  from public.notifications where booking_id = p_booking
+    -- The customer's notices; admins get their own (tested in file 12).
+    and kind not like 'admin\_%';
 $$;
 
 create or replace function test_helpers.history(p_booking uuid)
@@ -62,7 +64,7 @@ begin
   perform test_helpers.apply('order_n3', 'pay_n3', 'failed', null, 'evt_n4');
   perform test_helpers.expect_eq(test_helpers.kinds(v_b), 'payment_failed,booking_confirmed', 'a failed retry on a paid booking is not announced');
 
-  perform test_helpers.expect_eq((select count(*)::text from public.notifications where booking_id = v_b and user_id <> '11111111-1111-1111-1111-111111111111'), '0', 'only the booking owner is notified');
+  perform test_helpers.expect_eq((select count(*)::text from public.notifications where booking_id = v_b and user_id <> '11111111-1111-1111-1111-111111111111' and kind not like 'admin\_%'), '0', 'only the booking owner is notified (admins have their own notices)');
   perform test_helpers.expect_eq(
     ((select body from public.notifications where booking_id = v_b and kind = 'booking_confirmed') like 'Payment received for FF-%General Service%')::text,
     'true', 'the message names the booking and service');
@@ -98,7 +100,7 @@ begin
 
   perform test_helpers.assign(v_b, d1);
   perform test_helpers.expect_eq(
-    (select kind from public.notifications where booking_id = v_b order by seq desc limit 1),
+    (select kind from public.notifications where booking_id = v_b and kind not like 'admin\_%' order by seq desc limit 1),
     'driver_changed', 'a driver assigned after a removal is announced');
 
   perform test_helpers.drive(v_b, d1, 'on_the_way');
@@ -109,7 +111,7 @@ begin
     'pending_payment,confirmed,assigned,confirmed,assigned,on_the_way,in_progress,completed', 'every step is in the history, in order');
   perform test_helpers.expect_eq(
     (select string_agg(kind, ',' order by seq desc) from (
-       select kind, seq from public.notifications where booking_id = v_b order by seq desc limit 3) x),
+       select kind, seq from public.notifications where booking_id = v_b and kind not like 'admin\_%' order by seq desc limit 3) x),
     'service_completed,service_started,driver_on_the_way'::text, 'each driver step notifies');
 
   perform test_helpers.drive(v_b, d1, 'completed');
@@ -170,7 +172,7 @@ select test_helpers.expect_count('select 1 from public.booking_status_events', 0
 reset role;
 
 select test_helpers.as_user('55555555-5555-5555-5555-555555555555');
-select test_helpers.expect_count('select 1 from public.notifications', 0, 'an admin does not read customers'' notifications');
+select test_helpers.expect_count('select 1 from public.notifications where user_id <> auth.uid()', 0, 'an admin does not read customers'' notifications');
 select test_helpers.expect_count('select 1 from public.booking_status_events where booking_id = (select id from t_b)', 3, 'an admin reads booking history');
 reset role;
 
@@ -192,7 +194,7 @@ select test_helpers.expect_eq(
     array[(select id from public.notifications where booking_id = (select id from t_b) and kind = 'driver_assigned')]))::text,
   '0', 'another user cannot mark someone else''s notification read');
 select test_helpers.expect_eq(
-  (select count(*)::text from public.notifications where booking_id = (select id from t_b) and read_at is null), '1', 'only the chosen one changed');
+  (select count(*)::text from public.notifications where booking_id = (select id from t_b) and read_at is null and user_id = '11111111-1111-1111-1111-111111111111'), '1', 'only the chosen one changed');
 select test_helpers.expect_eq((select updated from public.mark_notifications_read('11111111-1111-1111-1111-111111111111'))::text,
   (select (n - 1)::text from t_unread), 'marking all read touches every remaining unread one');
 select test_helpers.expect_count('select 1 from public.notifications where user_id = ''11111111-1111-1111-1111-111111111111'' and read_at is null', 0, 'nothing is left unread');

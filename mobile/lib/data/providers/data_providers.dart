@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/core_providers.dart';
+import '../repositories/admin_management_repository.dart';
 import '../repositories/dashboard_repository.dart';
 import '../repositories/admin_booking_repository.dart';
 import '../repositories/admin_driver_repository.dart';
@@ -125,6 +126,21 @@ final notificationRepositoryProvider = Provider<NotificationRepository>(
   (ref) => NotificationRepository(
     NotificationApiService(ref.watch(apiClientProvider)),
   ),
+);
+
+/// An administrator's own notifications (new paid bookings, payments to look at...).
+final adminNotificationRepositoryProvider = Provider<NotificationRepository>(
+  (ref) => NotificationRepository(
+    NotificationApiService(ref.watch(apiClientProvider), admin: true),
+  ),
+);
+
+final adminManagementRepositoryProvider = Provider<AdminManagementRepository>(
+  (ref) => AdminManagementRepository(ref.watch(apiClientProvider)),
+);
+
+final reviewRepositoryProvider = Provider<ReviewRepository>(
+  (ref) => ReviewRepository(ref.watch(apiClientProvider)),
 );
 
 final supportRepositoryProvider = Provider<SupportRepository>(

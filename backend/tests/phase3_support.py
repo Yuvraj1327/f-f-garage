@@ -7,6 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api.deps import (
+    get_admin_insights_repository,
+    get_admin_management_service,
     get_assignment_repository,
     get_availability_repository,
     get_availability_service,
@@ -24,6 +26,7 @@ from app.api.deps import (
     get_payment_repository,
     get_profile_repository,
     get_refund_repository,
+    get_review_repository,
     get_service_area_repository,
     get_tracking_repository,
     get_vehicle_repository,
@@ -31,11 +34,13 @@ from app.api.deps import (
 from app.db.dashboard_repository import DashboardFigures
 from app.domain.enums import UserRole
 from app.main import create_app
+from app.services.admin_management_service import AdminManagementService
 from app.services.availability_service import AvailabilityService
 from app.services.booking_service import BookingService
 from app.services.coupon_service import CouponService
 from tests.conftest import CONFIGURED_SUPABASE, make_settings
 from tests.fakes import FakeProfileRepository, make_profile
+from tests.fakes_admin import FakeAdminInsights, FakeReviews
 from tests.fakes_assignment import FakeAssignmentRepository
 from tests.fakes_billing import FakeCoupons, FakeExtraRequests, FakeRefunds
 from tests.fakes_booking import FakeBookingRepository
@@ -100,6 +105,8 @@ class Ctx:
         self.garage = FakeGarageSettings()
         self.vehicles = FakeVehicles()
         self.experience = FakeExperience()
+        self.insights = FakeAdminInsights()
+        self.reviews = FakeReviews()
         self.tracking = FakeTracking(self.bookings, self.assignments, self.payments, self.profiles)
 
         app = create_app(self.settings)
@@ -123,6 +130,11 @@ class Ctx:
         app.dependency_overrides[get_dashboard_repository] = lambda: self.dashboard
         app.dependency_overrides[get_assignment_repository] = lambda: self.assignments
         app.dependency_overrides[get_tracking_repository] = lambda: self.tracking
+        app.dependency_overrides[get_admin_insights_repository] = lambda: self.insights
+        app.dependency_overrides[get_review_repository] = lambda: self.reviews
+        app.dependency_overrides[get_admin_management_service] = lambda: AdminManagementService(
+            self.insights, self.bookings, self.settings, clock=self.clock
+        )
         app.dependency_overrides[get_notification_repository] = lambda: self.tracking
         app.dependency_overrides[get_payment_gateway] = lambda: (
             self.gateway if self.settings.payments_enabled else None

@@ -95,6 +95,29 @@ class ApiClient {
   Future<dynamic> post(String path, {Object? data}) =>
       _send('POST', path, data: data);
 
+  /// A GET whose body is plain text (a CSV export) and whose response headers
+  /// the caller needs.
+  Future<TextResponse> getText(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    try {
+      final response = await _dio.request<String>(
+        path,
+        queryParameters: queryParameters,
+        options: Options(
+          method: 'GET',
+          responseType: ResponseType.plain,
+          headers: {'Accept': 'text/csv'},
+          receiveTimeout: const Duration(seconds: 60),
+        ),
+      );
+      return TextResponse(response.data ?? '', response.headers);
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+  }
+
   /// Sends [bytes] as the whole request body (a picture upload).
   Future<dynamic> postBytes(
     String path,
@@ -148,6 +171,14 @@ class ApiClient {
       throw ApiException.fromDioException(error);
     }
   }
+}
+
+/// A plain-text response with its headers.
+class TextResponse {
+  const TextResponse(this.body, this.headers);
+
+  final String body;
+  final Headers headers;
 }
 
 /// Narrows decoded JSON to an object, or throws [ApiException.invalidResponse].
