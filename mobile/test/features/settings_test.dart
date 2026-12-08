@@ -52,7 +52,7 @@ void main() {
       List<String> labels(UserRole r) =>
           navItemsFor(r).map((i) => i.label).toList();
       expect(labels(UserRole.customer),
-          ['Home', 'Services', 'My Bookings', 'My Garage', 'Profile']);
+          ['Home', 'Services', 'Bookings', 'My Garage', 'Profile']);
       expect(labels(UserRole.driver),
           ['My Jobs', 'History', 'Earnings', 'Settings']);
       expect(labels(UserRole.admin), isEmpty,
@@ -62,7 +62,7 @@ void main() {
     testWidgets('customer bar', (tester) async {
       await AppHarness(role: UserRole.customer).pump(tester);
       expect(_navLabels(tester),
-          ['Home', 'Services', 'My Bookings', 'My Garage', 'Profile']);
+          ['Home', 'Services', 'Bookings', 'My Garage', 'Profile']);
     });
 
     testWidgets('driver bar moves between jobs, history, earnings, settings',

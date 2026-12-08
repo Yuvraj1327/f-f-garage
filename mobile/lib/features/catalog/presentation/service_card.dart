@@ -19,7 +19,8 @@ List<ServicePackage> activePackages(GarageService service) =>
 
 /// Adds [service] to the cart. With one package it goes straight in; with
 /// several the customer picks one on the detail screen first.
-void addServiceToCart(BuildContext context, WidgetRef ref, GarageService service) {
+void addServiceToCart(
+    BuildContext context, WidgetRef ref, GarageService service) {
   final packages = activePackages(service);
   if (packages.isEmpty) {
     showSnack(context, 'This service cannot be booked right now.');
@@ -40,11 +41,12 @@ void addServiceToCart(BuildContext context, WidgetRef ref, GarageService service
   );
 }
 
-/// A service in the catalogue: square picture, name, short text, price with
-/// any discount, and a coloured footer with "View details" and Add.
+/// A service in the catalogue, as in the Services reference: picture at the
+/// left, then name, short text, duration and a trust note; price and a blue
+/// "Book Now" button at the right (under the text on a narrow phone).
 ///
 /// The admin screens reuse this card: they pass [adminControls] (shown under the
-/// card in place of Add) so the admin sees what customers see.
+/// card in place of Book Now) so the admin sees what customers see.
 class ServiceCard extends ConsumerWidget {
   const ServiceCard({
     super.key,
@@ -56,7 +58,7 @@ class ServiceCard extends ConsumerWidget {
 
   final GarageService service;
 
-  /// The footer colour; null picks one from the service's position.
+  /// Unused: kept so existing callers still compile.
   final Color? footerColor;
 
   /// Management controls (admin). Null for customers.
@@ -68,6 +70,8 @@ class ServiceCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final packages = activePackages(service);
     final cheapest = packages.isEmpty
         ? null
@@ -75,167 +79,237 @@ class ServiceCard extends ConsumerWidget {
     final inCart = ref.watch(bookingFlowProvider).service?.id == service.id;
     final vehicle =
         adminControls == null ? ref.watch(selectedVehicleProvider) : null;
-    final fits = vehicle == null || service.supports(vehicle.make, vehicle.model);
-    final color = footerColor ?? _footerColors[_colorIndex(service.id)];
-    final open = onOpen ?? () => context.push(AppRoutes.serviceDetail(service.id));
+    final fits =
+        vehicle == null || service.supports(vehicle.make, vehicle.model);
+    final open =
+        onOpen ?? () => context.push(AppRoutes.serviceDetail(service.id));
     final discount = cheapest?.discountLabel;
     final offer = service.badge;
-    return Card(
+    final navy = dark ? null : const Color(0xFF0B1F4B);
+
+    final price = cheapest == null
+        ? Text('Not available right now', style: textTheme.bodySmall)
+        : _Price(package: cheapest, from: packages.length > 1);
+    final Widget? button = adminControls != null
+        ? null
+        : inCart
+            ? FilledButton.icon(
+                key: ValueKey('added-${service.id}'),
+                style: FilledButton.styleFrom(
+                  // The theme's buttons are full width; in a Row that is an
+                  // infinite-width layout error.
+                  minimumSize: const Size(112, 42),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  backgroundColor: scheme.secondary,
+                  foregroundColor: scheme.onSecondary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                ),
+                onPressed: () {
+                  ref.read(bookingFlowProvider.notifier).reset();
+                  showSnack(context, '${service.name} removed.');
+                },
+                icon: const Icon(Icons.check, size: 18),
+                label: const Text('Added'),
+              )
+            : FilledButton(
+                key: ValueKey('add-${service.id}'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(112, 42),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                ),
+                onPressed: cheapest == null || !fits
+                    ? null
+                    : () => addServiceToCart(context, ref, service),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Book Now'),
+                    SizedBox(width: 4),
+                    Icon(Icons.chevron_right, size: 18),
+                  ],
+                ),
+              );
+
+    return Container(
       key: ValueKey('service-${service.id}'),
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: dark ? scheme.surfaceContainer : Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: dark ? scheme.outlineVariant : const Color(0xFFE2EBF8),
+        ),
+        boxShadow: dark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x141D4ED8),
+                  blurRadius: 14,
+                  offset: Offset(0, 4),
+                ),
+              ],
+      ),
       clipBehavior: Clip.antiAlias,
-      margin: const EdgeInsets.only(bottom: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           InkWell(
+            key: ValueKey('details-${service.id}'),
             onTap: open,
             child: Padding(
               padding: const EdgeInsets.all(12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Stack(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  // Price and button beside the text when there is room.
+                  final wide = box.maxWidth >= 520;
+                  final priceRow = Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      ServiceImage(service: service, size: 96),
-                      if (offer != null)
-                        Positioned(left: 0, top: 0, child: _Badge(text: offer)),
+                      Flexible(child: price),
+                      if (discount != null)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: Text(
+                            discount,
+                            key: ValueKey('discount-${service.id}'),
+                            style: textTheme.labelMedium?.copyWith(
+                              color: AppColors.secondaryOnSoft,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
                     ],
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(service.name, style: textTheme.titleMedium),
-                        if (service.cardText != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              service.cardText!,
-                              style: textTheme.bodySmall,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        const SizedBox(height: 6),
-                        if (cheapest != null)
-                          _Price(package: cheapest, from: packages.length > 1)
-                        else
-                          const Text('Not available right now'),
-                        if (cheapest?.estimatedDurationMinutes != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Row(
-                              key: ValueKey('duration-${service.id}'),
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.schedule, size: 14),
-                                const SizedBox(width: 4),
-                                Text(
-                                  formatDuration(
-                                      cheapest!.estimatedDurationMinutes!),
-                                  style: textTheme.bodySmall,
-                                ),
-                              ],
-                            ),
-                          ),
-                        if (!fits)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: Text(
-                              'Not available for your '
-                              '${vehicle.make} ${vehicle.model}',
-                              key: ValueKey('unsupported-${service.id}'),
-                              style: textTheme.bodySmall?.copyWith(
-                                color: Theme.of(context).colorScheme.error,
+                  );
+                  // Beside the text on a wide screen; on a phone, one row
+                  // under it: price at the left, Book Now at the right.
+                  final trailing = wide
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            priceRow,
+                            if (button != null) ...[
+                              const SizedBox(height: 8),
+                              button,
+                            ],
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: priceRow,
                               ),
                             ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (discount != null)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 6),
-                      child: Text(
-                        discount,
-                        key: ValueKey('discount-${service.id}'),
-                        style: textTheme.labelMedium?.copyWith(
-                          color: AppColors.secondaryOnSoft,
+                            if (button != null) ...[
+                              const SizedBox(width: 8),
+                              button,
+                            ],
+                          ],
+                        );
+                  final details = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        service.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.titleMedium?.copyWith(
+                          fontSize: 17,
                           fontWeight: FontWeight.w800,
+                          color: navy,
                         ),
                       ),
-                    ),
-                ],
+                      if (service.cardText != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Text(
+                            service.cardText!,
+                            style:
+                                textTheme.bodySmall?.copyWith(fontSize: 12.5),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      if (cheapest?.estimatedDurationMinutes != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Row(
+                            key: ValueKey('duration-${service.id}'),
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.schedule,
+                                  size: 15, color: scheme.onSurfaceVariant),
+                              const SizedBox(width: 4),
+                              Text(
+                                formatDuration(
+                                    cheapest!.estimatedDurationMinutes!),
+                                style: textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (!fits)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            'Not available for your '
+                            '${vehicle.make} ${vehicle.model}',
+                            key: ValueKey('unsupported-${service.id}'),
+                            style: textTheme.bodySmall?.copyWith(
+                              color: scheme.error,
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Stack(
+                            children: [
+                              ServiceImage(service: service, size: 96),
+                              if (offer != null)
+                                Positioned(
+                                  left: 0,
+                                  top: 0,
+                                  child: _Badge(text: offer),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(child: details),
+                          if (wide) ...[
+                            const SizedBox(width: 8),
+                            trailing,
+                          ],
+                        ],
+                      ),
+                      if (!wide) ...[
+                        const SizedBox(height: 10),
+                        trailing,
+                      ],
+                    ],
+                  );
+                },
               ),
             ),
           ),
-          if (adminControls != null)
-            adminControls!
-          else
-            Container(
-              color: color,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      key: ValueKey('details-${service.id}'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        alignment: Alignment.centerLeft,
-                      ),
-                      onPressed: open,
-                      child: const Text('View details  >'),
-                    ),
-                  ),
-                  if (inCart)
-                    FilledButton.icon(
-                      key: ValueKey('added-${service.id}'),
-                      style: FilledButton.styleFrom(
-                        // The theme's buttons are full width; in a Row that is
-                        // an infinite-width layout error.
-                        minimumSize: const Size(96, 44),
-                        backgroundColor: Colors.white,
-                        foregroundColor: color,
-                      ),
-                      onPressed: () {
-                        ref.read(bookingFlowProvider.notifier).reset();
-                        showSnack(context, '${service.name} removed.');
-                      },
-                      icon: const Icon(Icons.check),
-                      label: const Text('Added'),
-                    )
-                  else
-                    FilledButton(
-                      key: ValueKey('add-${service.id}'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(96, 44),
-                        backgroundColor: Colors.white,
-                        foregroundColor: color,
-                      ),
-                      onPressed: cheapest == null || !fits
-                          ? null
-                          : () => addServiceToCart(context, ref, service),
-                      child: const Text('ADD'),
-                    ),
-                ],
-              ),
-            ),
+          if (adminControls != null) adminControls!,
         ],
       ),
     );
   }
 }
-
-const List<Color> _footerColors = [
-  Color(0xFF2563EB),
-  Color(0xFF1E3A5F),
-  Color(0xFFEA580C),
-];
-
-int _colorIndex(String id) =>
-    id.codeUnits.fold<int>(0, (a, b) => a + b) % _footerColors.length;
 
 /// The 1:1 thumbnail of a service: the admin's picture, else the bundled one
 /// for the three headline services, else the category icon in a light-blue
@@ -260,9 +334,8 @@ class ServiceImage extends StatelessWidget {
         height: size,
         fit: BoxFit.cover,
         semanticLabel: service.name,
-        errorBuilder: (context, error, stack) => asset == null
-            ? fallback
-            : _assetSquare(asset),
+        errorBuilder: (context, error, stack) =>
+            asset == null ? fallback : _assetSquare(asset),
       );
     } else if (asset != null) {
       picture = _assetSquare(asset);

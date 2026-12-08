@@ -8,16 +8,38 @@ class SettingsGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
       clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.symmetric(vertical: 4),
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const Divider(height: 1, indent: 56),
-            children[i],
+      decoration: BoxDecoration(
+        color: dark ? scheme.surfaceContainer : Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: dark ? scheme.outlineVariant : const Color(0xFFE2EBF8),
+        ),
+        boxShadow: dark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x141D4ED8),
+                  blurRadius: 14,
+                  offset: Offset(0, 4),
+                ),
+              ],
+      ),
+      // A Material so the rows' ripples show on top of the card colour.
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) const Divider(height: 1, indent: 56),
+              children[i],
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

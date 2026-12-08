@@ -8,7 +8,9 @@ import '../../../core/widgets/filter_pill.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../../data/models/catalog.dart';
 import '../../../data/models/enums.dart';
+import '../../../core/widgets/brand_ui.dart';
 import '../../booking/presentation/cart_bar.dart';
+import '../../home/presentation/home_style.dart';
 import '../../vehicles/presentation/vehicle_switcher.dart';
 import '../providers/catalog_providers.dart';
 import 'service_card.dart';
@@ -71,90 +73,279 @@ class _BrowseServicesScreenState extends ConsumerState<BrowseServicesScreen> {
   Widget build(BuildContext context) {
     final type = ref.watch(catalogVehicleTypeProvider);
     final services = ref.watch(browseServicesProvider(type));
+    final s = headerScale(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return DefaultTabController(
       length: _tabs.length,
       initialIndex: _tabs.indexOf(widget.initialTab),
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Services'),
-          actions: [
-            PopupMenuButton<ServiceSort>(
-              key: const ValueKey('service-sort'),
-              tooltip: 'Sort services',
-              icon: const Icon(Icons.sort),
-              initialValue: _sort,
-              onSelected: (value) => setState(() => _sort = value),
-              itemBuilder: (_) => [
-                for (final sort in ServiceSort.values)
-                  CheckedPopupMenuItem(
-                    value: sort,
-                    checked: sort == _sort,
-                    child: Text(sort.label),
-                  ),
-              ],
-            ),
-            const CartIconButton(),
-          ],
-        ),
         bottomNavigationBar: _bottomBar(),
-        body: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        body: Column(
+          children: [
+            // The title, the buttons and the search box, on the header picture.
+            PageHeader(
+              compact: true,
+              bottomPadding: 14,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                'Our Services',
+                                style: TextStyle(
+                                  fontSize: 24 * s,
+                                  fontWeight: FontWeight.w800,
+                                  color: dark ? Colors.white : HomeColors.navy,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              'Professional two wheeler care.',
+                              style: TextStyle(
+                                fontSize: 13 * s,
+                                height: 1.3,
+                                color: dark
+                                    ? Colors.white70
+                                    : const Color(0xFF475569),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const HeaderActions(compact: true),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  _SearchPill(
+                    controller: _search,
+                    query: _query,
+                    onChanged: (v) => setState(() => _query = v),
+                    onClear: () => setState(() {
+                      _search.clear();
+                      _query = '';
+                    }),
+                    sort: _sort,
+                    onSort: (value) => setState(() => _sort = value),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: SafeArea(
+                top: false,
+                bottom: false,
                 child: Column(
                   children: [
-                    const VehicleSwitcher(),
-                    const SizedBox(height: 10),
-                    TextField(
-                      key: const ValueKey('service-search'),
-                      controller: _search,
-                      textInputAction: TextInputAction.search,
-                      onChanged: (v) => setState(() => _query = v),
-                      decoration: InputDecoration(
-                        hintText: 'Search services...',
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: _query.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Clear search',
-                                icon: const Icon(Icons.close),
-                                onPressed: () => setState(() {
-                                  _search.clear();
-                                  _query = '';
-                                }),
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
+                      child: VehicleSwitcher(),
+                    ),
+                    const SizedBox(height: 8),
+                    _CategoryChips(labels: [
+                      for (final tab in _tabs) tab?.label ?? 'All Services',
+                    ]),
+                    Expanded(
+                      child: AsyncView<List<GarageService>>(
+                        value: services,
+                        loading: const ListSkeleton(),
+                        onRetry: () =>
+                            ref.invalidate(browseServicesProvider(type)),
+                        builder: (all) => TabBarView(
+                          children: [
+                            for (final tab in _tabs)
+                              _CatalogTabView(
+                                tab: tab,
+                                type: type,
+                                all: all,
+                                query: _query,
+                                sort: _sort,
                               ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-              TabBar(
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                tabs: [for (final tab in _tabs) Tab(text: tab?.label ?? 'All')],
-              ),
-              Expanded(
-                child: AsyncView<List<GarageService>>(
-                  value: services,
-                  loading: const ListSkeleton(),
-                  onRetry: () => ref.invalidate(browseServicesProvider(type)),
-                  builder: (all) => TabBarView(
-                    children: [
-                      for (final tab in _tabs)
-                        _CatalogTabView(
-                          tab: tab,
-                          type: type,
-                          all: all,
-                          query: _query,
-                          sort: _sort,
-                        ),
-                    ],
-                  ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The white search box on the banner. Its right end holds the sort menu (and
+/// a clear button while something is typed).
+class _SearchPill extends StatelessWidget {
+  const _SearchPill({
+    required this.controller,
+    required this.query,
+    required this.onChanged,
+    required this.onClear,
+    required this.sort,
+    required this.onSort,
+  });
+
+  final TextEditingController controller;
+  final String query;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
+  final ServiceSort sort;
+  final ValueChanged<ServiceSort> onSort;
+
+  @override
+  Widget build(BuildContext context) {
+    OutlineInputBorder none() => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide.none,
+        );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1F1D4ED8),
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: TextField(
+        key: const ValueKey('service-search'),
+        controller: controller,
+        textInputAction: TextInputAction.search,
+        onChanged: onChanged,
+        style: const TextStyle(fontSize: 15),
+        decoration: InputDecoration(
+          hintText: 'Search services (e.g. oil change, service...)',
+          hintStyle: const TextStyle(fontSize: 14, color: Color(0xFF64748B)),
+          filled: true,
+          fillColor: Colors.white,
+          border: none(),
+          enabledBorder: none(),
+          focusedBorder: none(),
+          prefixIcon: const Icon(Icons.search, size: 26),
+          contentPadding: const EdgeInsets.symmetric(vertical: 16),
+          suffixIcon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (query.isNotEmpty)
+                IconButton(
+                  tooltip: 'Clear search',
+                  icon: const Icon(Icons.close),
+                  onPressed: onClear,
                 ),
+              PopupMenuButton<ServiceSort>(
+                key: const ValueKey('service-sort'),
+                tooltip: 'Sort services',
+                icon: const Icon(Icons.tune, color: HomeColors.blue),
+                initialValue: sort,
+                onSelected: onSort,
+                itemBuilder: (_) => [
+                  for (final option in ServiceSort.values)
+                    CheckedPopupMenuItem(
+                      value: option,
+                      checked: option == sort,
+                      child: Text(option.label),
+                    ),
+                ],
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The category pills under the banner. They drive the surrounding
+/// [DefaultTabController], so swiping the list changes the selected pill too.
+class _CategoryChips extends StatelessWidget {
+  const _CategoryChips({required this.labels});
+
+  final List<String> labels;
+
+  static const _icons = [
+    Icons.grid_view_rounded,
+    Icons.build_outlined,
+    Icons.layers_outlined,
+    Icons.settings_outlined,
+    Icons.precision_manufacturing_outlined,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = DefaultTabController.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return SizedBox(
+      height: 52,
+      child: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => ListView.separated(
+          key: const ValueKey('catalog-tabs'),
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          itemCount: labels.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (context, i) {
+            final selected = controller.index == i;
+            final fg = selected
+                ? Colors.white
+                : (dark ? Colors.white : HomeColors.navy);
+            return Semantics(
+              button: true,
+              selected: selected,
+              label: labels[i],
+              child: ExcludeSemantics(
+                child: Material(
+                  color: selected
+                      ? HomeColors.blue
+                      : (dark ? const Color(0xFF1C1F24) : Colors.white),
+                  shape: StadiumBorder(
+                    side: BorderSide(
+                      color: selected ? HomeColors.blue : HomeColors.border,
+                    ),
+                  ),
+                  elevation: selected ? 3 : 0,
+                  shadowColor: const Color(0x331D4ED8),
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: () => controller.animateTo(i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Row(
+                        children: [
+                          if (i > 0) ...[
+                            Icon(_icons[i.clamp(0, _icons.length - 1)],
+                                size: 18,
+                                color: selected ? fg : HomeColors.blue),
+                            const SizedBox(width: 6),
+                          ],
+                          Text(
+                            labels[i],
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: fg,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -266,7 +457,8 @@ class _CatalogTabViewState extends ConsumerState<_CatalogTabView>
             const SizedBox(height: 48),
             EmptyBlock(
               icon: Icons.build_outlined,
-              message: 'No ${(widget.tab?.label ?? '').toLowerCase()} services for '
+              message:
+                  'No ${(widget.tab?.label ?? '').toLowerCase()} services for '
                   '${vehicleLabel(widget.type).toLowerCase()}s yet. '
                   'Please check back soon.',
             ),
@@ -297,8 +489,7 @@ class _CatalogTabViewState extends ConsumerState<_CatalogTabView>
           s,
     ]);
     final list = RefreshIndicator(
-      onRefresh: () =>
-          ref.refresh(browseServicesProvider(widget.type).future),
+      onRefresh: () => ref.refresh(browseServicesProvider(widget.type).future),
       child: ListView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.all(12),

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
-import '../../../core/widgets/app_nav.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/dialogs.dart';
@@ -33,7 +32,8 @@ class _AdminServicesScreenState extends ConsumerState<AdminServicesScreen> {
   @override
   Widget build(BuildContext context) {
     final services = ref.watch(adminServicesProvider(_filter));
-    final categories = ref.watch(adminCategoriesProvider).valueOrNull ?? const [];
+    final categories =
+        ref.watch(adminCategoriesProvider).valueOrNull ?? const [];
 
     return AdminScaffold(
       section: AdminSection.services,
@@ -61,7 +61,8 @@ class _AdminServicesScreenState extends ConsumerState<AdminServicesScreen> {
                     showSelectedIcon: false,
                     segments: const [
                       ButtonSegment(value: null, label: Text('All')),
-                      ButtonSegment(value: VehicleType.bike, label: Text('Bike')),
+                      ButtonSegment(
+                          value: VehicleType.bike, label: Text('Bike')),
                       ButtonSegment(
                         value: VehicleType.scooter,
                         label: Text('Scooter'),
@@ -74,7 +75,8 @@ class _AdminServicesScreenState extends ConsumerState<AdminServicesScreen> {
                   const SizedBox(height: 10),
                   TextField(
                     key: const ValueKey('admin-service-search'),
-                    onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+                    onChanged: (v) =>
+                        setState(() => _query = v.trim().toLowerCase()),
                     decoration: const InputDecoration(
                       hintText: 'Search services...',
                       prefixIcon: Icon(Icons.search),
@@ -110,7 +112,8 @@ class _AdminServicesScreenState extends ConsumerState<AdminServicesScreen> {
                 builder: (all) {
                   final items = [
                     for (final s in all)
-                      if ((_categoryId == null || s.categoryId == _categoryId) &&
+                      if ((_categoryId == null ||
+                              s.categoryId == _categoryId) &&
                           (_query.isEmpty ||
                               s.name.toLowerCase().contains(_query) ||
                               s.category.toLowerCase().contains(_query)))

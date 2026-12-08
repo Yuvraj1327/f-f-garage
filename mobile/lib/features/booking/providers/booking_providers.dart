@@ -152,8 +152,9 @@ class BookingFlowController extends Notifier<BookingFlowState> {
     );
   }
 
-  void setCoupon(String? code) => state =
-      code == null ? state.copyWith(clearCoupon: true) : state.copyWith(couponCode: code);
+  void setCoupon(String? code) => state = code == null
+      ? state.copyWith(clearCoupon: true)
+      : state.copyWith(couponCode: code);
 
   void setInstant(bool instant) => state = state.copyWith(instant: instant);
 
@@ -262,7 +263,8 @@ final previousAddressesProvider =
   final seen = <String>{};
   final found = <PreviousAddress>[];
   for (final booking in page.items) {
-    final key = '${booking.pincode}|${booking.addressLine.trim().toLowerCase()}';
+    final key =
+        '${booking.pincode}|${booking.addressLine.trim().toLowerCase()}';
     if (!seen.add(key)) {
       continue;
     }
@@ -303,6 +305,24 @@ void refreshBookings(WidgetRef ref, {String? bookingId}) {
     ref.invalidate(billProvider(bookingId));
   }
 }
+
+/// The customer's bookings that are not finished yet, soonest first: what
+/// Home's "Upcoming Booking" card is built from. Reloads whenever a booking is
+/// made, changed or cancelled.
+final activeBookingsProvider =
+    FutureProvider.autoDispose<List<Booking>>((ref) async {
+  ref.watch(bookingsRefreshProvider);
+  final page = await ref.watch(bookingRepositoryProvider).list(
+        statuses: BookingFilter.active.statuses,
+        limit: 20,
+      );
+  return [...page.items]..sort((a, b) {
+      final byDay = a.date.compareTo(b.date);
+      return byDay != 0
+          ? byDay
+          : a.slotStart.totalMinutes.compareTo(b.slotStart.totalMinutes);
+    });
+});
 
 /// How the history list is filtered.
 enum BookingFilter {

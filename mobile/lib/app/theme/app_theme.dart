@@ -206,7 +206,8 @@ abstract final class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: isLight ? AppColors.surface : scheme.surfaceContainerLow,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: scheme.primaryContainer,
+        indicatorColor: isLight ? const Color(0xFFE3EEFF) : scheme.primaryContainer,
+        indicatorShape: const StadiumBorder(),
         height: 68,
         // Blue (not the default green) for the active tab; 11sp so five
         // labels, "My Bookings" included, fit on a 320dp-wide phone.

@@ -1,6 +1,5 @@
 import 'package:ff_garage/app/router/app_routes.dart';
 import 'package:ff_garage/core/network/api_exception.dart';
-import 'package:ff_garage/core/widgets/filter_pill.dart';
 import 'package:ff_garage/data/models/enums.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,7 +32,7 @@ void main() {
       for (final label in [
         'Home',
         'Services',
-        'My Bookings',
+        'Bookings',
         'My Garage',
         'Profile',
       ]) {
@@ -48,15 +47,15 @@ void main() {
       final harness = AppHarness(role: UserRole.customer);
       await harness.pump(tester);
 
-      await tester.tap(_navLabel('My Bookings'));
+      await tester.tap(_navLabel('Bookings'));
       await tester.pumpAndSettle();
-      expect(find.byType(FilterPill), findsWidgets);
+      expect(find.byType(ChoiceChip), findsWidgets);
       expect(find.byType(NavigationBar), findsOneWidget);
 
       await tester.tap(_navLabel('Profile'));
       await tester.pumpAndSettle();
       expect(find.byType(NavigationBar), findsOneWidget);
-      expect(find.byKey(const ValueKey('profile-support')), findsOneWidget);
+      expect(find.byKey(const ValueKey('profile-edit')), findsOneWidget);
 
       await tester.tap(_navLabel('My Garage'));
       await tester.pumpAndSettle();
@@ -92,6 +91,7 @@ void main() {
 
     testWidgets('searching the service list filters it, and can come up empty',
         (tester) async {
+      useTallScreen(tester);
       final harness = AppHarness(
         role: UserRole.customer,
         catalog: FakeCatalogRepository([

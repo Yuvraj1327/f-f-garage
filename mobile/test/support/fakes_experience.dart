@@ -20,6 +20,13 @@ HomeBanner banner({
       serviceId: serviceId,
     );
 
+Faq faq({
+  String id = 'f1',
+  String question = 'How do I pay?',
+  String answer = '20% now and the rest after the service.',
+}) =>
+    Faq(id: id, question: question, answer: answer);
+
 AvailableCoupon coupon({
   String code = 'SAVE10',
   String discountType = 'percent',

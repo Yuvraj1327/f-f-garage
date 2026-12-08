@@ -2,24 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../booking/presentation/cart_bar.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../core/widgets/app_nav.dart';
-import '../../../core/widgets/brand_logo.dart';
-import '../../../core/widgets/section_header.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../data/models/catalog.dart';
 import '../../auth/providers/auth_controller.dart';
 import '../../catalog/presentation/pincode_check_card.dart';
 import '../../catalog/presentation/service_card.dart';
 import '../../catalog/providers/catalog_providers.dart';
 import '../../experience/providers/experience_providers.dart';
-import '../../notifications/presentation/notification_bell.dart';
 import '../../vehicles/providers/vehicle_providers.dart';
+import 'home_header.dart';
 import 'home_location_card.dart';
 import 'home_promo_sections.dart';
+import 'home_reference_sections.dart';
+import 'home_style.dart';
 import 'home_sections.dart';
+import 'home_upcoming_booking.dart';
 
-/// Customer landing screen, top to bottom: header, greeting, location, search,
+/// Customer landing screen, top to bottom: header with greeting, location, search,
 /// selected vehicle, banners, quick services, popular and recommended services,
 /// offers, recently viewed, how it works and why choose us. Every service,
 /// price, banner and coupon comes from the backend; a section whose data is
@@ -38,7 +39,6 @@ class CustomerHomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(authControllerProvider.select((s) => s.profile));
-    final textTheme = Theme.of(context).textTheme;
     final services =
         ref.watch(browseServicesProvider(null)).valueOrNull ?? const [];
     final vehicle = ref.watch(selectedVehicleProvider);
@@ -49,7 +49,7 @@ class CustomerHomeScreen extends ConsumerWidget {
       for (final s in services)
         if (activePackages(s).isNotEmpty) s,
     ];
-    final popular = bookable.take(4).toList();
+    final popular = bookable.take(6).toList();
     final popularIds = {for (final s in popular) s.id};
     // Recommended: more services that fit the selected vehicle's make and model.
     final recommended = vehicle == null
@@ -62,110 +62,83 @@ class CustomerHomeScreen extends ConsumerWidget {
                 s,
           ].take(3).toList();
     final recent = [
-      for (final id in recentIds)
-        ...bookable.where((s) => s.id == id),
+      for (final id in recentIds) ...bookable.where((s) => s.id == id),
     ].take(4).toList();
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Row(
-          children: [
-            BrandLogo(size: 32),
-            SizedBox(width: 10),
-            Text('F&F Garage'),
-          ],
+    // Everything below the header keeps the page's 16dp side margin; the header
+    // itself runs edge to edge.
+    final body = <Widget>[
+      const HomeLocationCard(),
+      const SizedBox(height: 10),
+      const _VehicleCard(),
+      const SizedBox(height: 10),
+      HomeSearchField(services: services),
+      const SizedBox(height: 14),
+      const HomeBannerCarousel(),
+      const SizedBox(height: 10),
+      QuickServices(services: services),
+      const MaintenanceReminderCard(),
+      const UpcomingBookingCard(),
+      if (popular.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        const HomeSectionTitle(
+          title: 'Popular Services',
+          icon: Icons.local_fire_department,
+          iconColor: Color(0xFFF97316),
+          actionLabel: 'See All',
+          route: AppRoutes.browseServices,
         ),
-        actions: [
-          const CartIconButton(),
-          const NotificationBell(),
-          IconButton(
-            key: const ValueKey('home-profile'),
-            tooltip: 'Profile',
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () => context.go(AppRoutes.profile),
-          ),
-        ],
-      ),
+        PopularServicesRow(services: popular),
+      ],
+      const CouponPromoCard(),
+      const SizedBox(height: 10),
+      const HowItWorksSection(),
+      const SizedBox(height: 10),
+      const WhyChooseSection(),
+      if (recommended.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        HomeSectionTitle(
+          title: 'Recommended for ${vehicle!.make} ${vehicle.model}',
+          icon: Icons.thumb_up_alt_outlined,
+          iconColor: HomeColors.blue,
+        ),
+        for (final service in recommended) ServiceCard(service: service),
+      ],
+      if (recent.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        const HomeSectionTitle(
+          title: 'Recently viewed',
+          icon: Icons.history,
+          iconColor: HomeColors.blue,
+        ),
+        for (final service in recent) ServiceCard(service: service),
+      ],
+      const SizedBox(height: 10),
+      const PincodeCheckCard(),
+      const SizedBox(height: 16),
+    ];
+
+    return Scaffold(
       bottomNavigationBar: navFor(ref, NavTab.home),
+      // The header paints under the status bar itself, so no top safe area.
       body: SafeArea(
+        top: false,
         child: RefreshIndicator(
           onRefresh: () => _refresh(ref),
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.zero,
             children: [
-              Text(
-                'Hello, ${profile?.displayName ?? 'there'}',
-                style: textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Doorstep bike and scooter servicing.',
-                style: textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
+              HomeHeader(name: profile?.displayName ?? 'there'),
               const SizedBox(height: 12),
-              const HomeLocationCard(),
-              const SizedBox(height: 8),
-              HomeSearchField(services: services),
-              const SizedBox(height: 8),
-              const _VehicleCard(),
-              const SizedBox(height: 8),
-              const HomeBannerCarousel(),
-              const SizedBox(height: 8),
-              QuickServices(services: services),
-              const PincodeCheckCard(),
-              if (popular.isNotEmpty) ...[
-                SectionHeader(
-                  title: 'Popular Services',
-                  actionLabel: 'See All',
-                  onAction: () => context.push(AppRoutes.browseServices),
+              for (final child in body)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: child,
                 ),
-                for (final service in popular) ServiceCard(service: service),
-              ],
-              const _OffersSection(),
-              if (recommended.isNotEmpty) ...[
-                SectionHeader(
-                  title: 'Recommended for ${vehicle!.make} ${vehicle.model}',
-                ),
-                for (final service in recommended) ServiceCard(service: service),
-              ],
-              if (recent.isNotEmpty) ...[
-                const SectionHeader(title: 'Recently viewed'),
-                for (final service in recent) ServiceCard(service: service),
-              ],
-              const SizedBox(height: 8),
-              const HowItWorksSection(),
-              const SizedBox(height: 16),
-              const WhyChooseSection(),
-              const SizedBox(height: 16),
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-/// "Offers & Coupons" heading above the strip; nothing when there are none.
-class _OffersSection extends ConsumerWidget {
-  const _OffersSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final offers = ref.watch(availableCouponsProvider).valueOrNull ?? const [];
-    if (offers.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionHeader(
-          title: 'Offers & Coupons',
-          actionLabel: 'See All',
-          onAction: () => context.push(AppRoutes.offers),
-        ),
-        const OffersStrip(),
-        const SizedBox(height: 8),
-      ],
     );
   }
 }
@@ -178,51 +151,62 @@ class _VehicleCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vehicle = ref.watch(selectedVehicleProvider);
-    final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    return Card(
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return HomeCard(
       key: const ValueKey('home-vehicle'),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => vehicle == null
-            ? context.push(AppRoutes.vehicleNew)
-            : context.go(AppRoutes.vehicles),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: scheme.primaryContainer,
-                foregroundColor: scheme.primary,
-                child: const Icon(Icons.two_wheeler),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      vehicle == null ? 'Add Your Vehicle' : vehicle.title,
-                      style: textTheme.titleMedium,
-                    ),
-                    Text(
-                      vehicle == null
-                          ? 'Save your bike or scooter to book faster'
-                          : '${vehicle.make} ${vehicle.model} - '
-                              '${vehicle.registrationPretty}',
-                      style: textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              Text(
-                vehicle == null ? 'Add' : 'Change',
-                style: textTheme.labelLarge?.copyWith(color: scheme.primary),
-              ),
-              Icon(Icons.chevron_right, color: scheme.primary),
-            ],
+      onTap: () => vehicle == null
+          ? context.push(AppRoutes.vehicleNew)
+          : context.go(AppRoutes.vehicles),
+      padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
+      child: Row(
+        children: [
+          const CircleAvatar(
+            radius: 22,
+            backgroundColor: HomeColors.softBlue,
+            foregroundColor: HomeColors.blue,
+            child: Icon(Icons.two_wheeler, size: 26),
           ),
-        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  vehicle == null ? 'Add Your Vehicle' : vehicle.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleMedium?.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: dark ? null : HomeColors.navy,
+                  ),
+                ),
+                Text(
+                  vehicle == null
+                      ? 'Save your bike or scooter to book faster'
+                      : '${(vehicle.nickname ?? '').isNotEmpty ? '${vehicle.make} ${vehicle.model}' : vehicleLabel(vehicle.type)} • '
+                          '${vehicle.registrationPretty}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(fontSize: 12.5),
+                ),
+              ],
+            ),
+          ),
+          if (vehicle == null)
+            const Text(
+              'Add',
+              style: TextStyle(
+                color: HomeColors.blue,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          Icon(
+            vehicle == null ? Icons.chevron_right : Icons.keyboard_arrow_down,
+            color: dark ? null : HomeColors.navy,
+          ),
+        ],
       ),
     );
   }

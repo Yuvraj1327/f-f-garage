@@ -4,70 +4,61 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/widgets/brand_logo.dart';
+import 'home_style.dart';
 
-/// "Why Choose F&F Garage?": the motorcycle-mechanic picture, a short pitch and
-/// the four benefits. The picture keeps its own 16:9 shape (nothing is
-/// cropped) and the card grows with its text, so it never overflows.
+/// "Why Choose F&F Garage": the four reasons in one row.
 class WhyChooseSection extends StatelessWidget {
   const WhyChooseSection({super.key});
 
+  static const _items = <(IconData, String)>[
+    (Icons.local_shipping_outlined, 'Doorstep\nConvenience'),
+    (Icons.verified_outlined, 'Verified\nMechanics'),
+    (Icons.paid_outlined, 'Transparent\nPricing'),
+    (Icons.shield_outlined, 'Quality\nService'),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
       key: const ValueKey('promo-why-choose'),
-      clipBehavior: Clip.antiAlias,
-      margin: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _PromoImage(
-            asset: BrandAssets.promoBike,
-            imageKey: ValueKey('promo-bike-image'),
-            label: 'A mechanic servicing a motorcycle in a bright garage',
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text('Why Choose F&F Garage?',
-                      style: textTheme.titleLarge),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Expert bike servicing at your doorstep. Our trained '
-                  'mechanics come to you, so you never have to queue at a '
-                  'workshop.',
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                const _BenefitGrid(
-                  benefits: [
-                    _Benefit(Icons.home_repair_service_outlined,
-                        'Convenient doorstep service'),
-                    _Benefit(Icons.engineering_outlined, 'Skilled mechanics'),
-                    _Benefit(Icons.receipt_long_outlined,
-                        'Transparent pricing'),
-                    _Benefit(Icons.touch_app_outlined, 'Easy booking'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const HomeSectionTitle(
+          title: 'Why Choose F&F Garage',
+          icon: Icons.verified_user,
+          iconColor: HomeColors.blue,
+        ),
+        // Four equal columns: round icon over a centred two-line label.
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final item in _items)
+              Expanded(
+                child: Column(
+                  children: [
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: HomeColors.softBlue,
+                      child: Icon(item.$1, size: 24, color: HomeColors.blue),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      item.$2,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.2,
+                        fontWeight: FontWeight.w700,
+                        color: dark ? null : HomeColors.navy,
+                      ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  key: const ValueKey('promo-why-choose-cta'),
-                  onPressed: () => context.push(AppRoutes.browseServices),
-                  child: const Text('Book a service'),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -185,71 +176,6 @@ class _PromoImage extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _Benefit {
-  const _Benefit(this.icon, this.label);
-
-  final IconData icon;
-  final String label;
-}
-
-/// Benefits in two columns on a phone, four in a row when there is room.
-class _BenefitGrid extends StatelessWidget {
-  const _BenefitGrid({required this.benefits});
-
-  final List<_Benefit> benefits;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const gap = 12.0;
-        final columns = constraints.maxWidth >= 640 ? 4 : 2;
-        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (final benefit in benefits)
-              SizedBox(width: width, child: _BenefitTile(benefit: benefit)),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _BenefitTile extends StatelessWidget {
-  const _BenefitTile({required this.benefit});
-
-  final _Benefit benefit;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        CircleAvatar(
-          radius: 18,
-          backgroundColor: scheme.primaryContainer,
-          foregroundColor: scheme.primary,
-          child: Icon(benefit.icon, size: 20),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            benefit.label,
-            style: Theme.of(context)
-                .textTheme
-                .labelLarge
-                ?.copyWith(fontWeight: FontWeight.w600),
-          ),
-        ),
-      ],
     );
   }
 }

@@ -12,6 +12,7 @@ import '../../vehicles/providers/vehicle_providers.dart';
 import '../../auth/presentation/widgets/auth_widgets.dart' show MessageBanner;
 import '../providers/booking_providers.dart';
 import '../../maps/location_map_card.dart';
+import 'booking_header.dart';
 import 'booking_widgets.dart';
 
 /// Step 3 of booking: review everything, tick optional add-ons, confirm.
@@ -103,20 +104,27 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
     }
     final quote = ref.watch(bookingQuoteProvider(package.id));
     return Scaffold(
-      appBar: AppBar(title: const Text('Review your booking')),
-      body: SafeArea(
-        child: AsyncView<BookingQuote>(
-          value: quote,
-          onRetry: () => ref.invalidate(bookingQuoteProvider(package.id)),
-          builder: (data) => _Content(
-            quote: data,
-            flow: flow,
-            notes: _notes,
-            busy: _busy,
-            error: _error,
-            onConfirm: () => _confirm(data),
+      body: Column(
+        children: [
+          const BookingHeader(subtitle: 'Review your booking', step: 3),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: AsyncView<BookingQuote>(
+                value: quote,
+                onRetry: () => ref.invalidate(bookingQuoteProvider(package.id)),
+                builder: (data) => _Content(
+                  quote: data,
+                  flow: flow,
+                  notes: _notes,
+                  busy: _busy,
+                  error: _error,
+                  onConfirm: () => _confirm(data),
+                ),
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -182,7 +190,8 @@ class _Content extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Text(address.addressLine),
                   if (address.landmark != null) Text(address.landmark!),
-                  Text('${address.areaName}, ${address.city} ${address.pincode}'),
+                  Text(
+                      '${address.areaName}, ${address.city} ${address.pincode}'),
                   if (address.point != null) ...[
                     const SizedBox(height: 8),
                     LocationMapCard(point: address.point!, height: 140),
@@ -215,7 +224,8 @@ class _Content extends ConsumerWidget {
                   children: [
                     for (final charge in atActuals)
                       SummaryRow(
-                        label: '${charge.name} (${chargeTypeLabel(charge.chargeType)})',
+                        label:
+                            '${charge.name} (${chargeTypeLabel(charge.chargeType)})',
                         value: chargeAmountText(charge.amount),
                       ),
                     const SizedBox(height: 4),
@@ -258,7 +268,8 @@ class _Content extends ConsumerWidget {
                         value: chargeAmountText(charge.amount),
                       ),
                   const Divider(),
-                  SummaryRow(label: 'Total', value: formatMoney(total), bold: true),
+                  SummaryRow(
+                      label: 'Total', value: formatMoney(total), bold: true),
                 ],
               ),
             ],
@@ -304,7 +315,8 @@ class _VehicleSection extends ConsumerWidget {
       children: [
         if (vehicle != null) ...[
           Text(vehicle.title, style: Theme.of(context).textTheme.titleMedium),
-          Text('${vehicle.make} ${vehicle.model} - ${vehicle.registrationPretty}'),
+          Text(
+              '${vehicle.make} ${vehicle.model} - ${vehicle.registrationPretty}'),
           TextButton(
             key: const ValueKey('change-vehicle'),
             onPressed: () => context.push(AppRoutes.vehicles),

@@ -5,12 +5,13 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/widgets/brand_logo.dart';
 import '../../../core/widgets/service_icon.dart';
 import '../../../data/models/catalog.dart';
 import '../../../data/models/enums.dart';
 import '../../../data/models/experience.dart';
 import '../../experience/providers/experience_providers.dart';
+import 'home_hero_banner.dart';
+import 'home_style.dart';
 
 // ---- Search with suggestions -------------------------------------------------
 
@@ -68,6 +69,12 @@ List<SearchSuggestion> searchSuggestions(
   ].take(limit).toList();
 }
 
+OutlineInputBorder _searchBorder(Color color, [double width = 1]) =>
+    OutlineInputBorder(
+      borderRadius: BorderRadius.circular(18),
+      borderSide: BorderSide(color: color, width: width),
+    );
+
 /// "Search services": suggestions while typing; Enter opens the service list
 /// for what was typed, a suggestion opens that service (or category).
 class HomeSearchField extends StatefulWidget {
@@ -105,15 +112,38 @@ class _HomeSearchFieldState extends State<HomeSearchField> {
         }
       },
       fieldViewBuilder: (context, controller, focusNode, onSubmitted) {
-        return TextField(
-          key: const ValueKey('home-search'),
-          controller: controller,
-          focusNode: focusNode,
-          textInputAction: TextInputAction.search,
-          onSubmitted: _openList,
-          decoration: const InputDecoration(
-            hintText: 'Search services, e.g. brake, oil change',
-            prefixIcon: Icon(Icons.search),
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: dark
+                ? null
+                : const [
+                    BoxShadow(
+                      color: Color(0x141D4ED8),
+                      blurRadius: 14,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+          ),
+          child: TextField(
+            key: const ValueKey('home-search'),
+            controller: controller,
+            focusNode: focusNode,
+            textInputAction: TextInputAction.search,
+            onSubmitted: _openList,
+            style: const TextStyle(fontSize: 15),
+            decoration: InputDecoration(
+              hintText: 'Search services, e.g. oil change, brake, battery...',
+              hintStyle:
+                  const TextStyle(fontSize: 14.5, color: Color(0xFF64748B)),
+              prefixIcon: const Icon(Icons.search, size: 26),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              border: _searchBorder(HomeColors.border),
+              enabledBorder: _searchBorder(HomeColors.border),
+              focusedBorder: _searchBorder(HomeColors.blue, 1.6),
+            ),
           ),
         );
       },
@@ -162,8 +192,9 @@ class _HomeSearchFieldState extends State<HomeSearchField> {
 
 // ---- Banner carousel ----------------------------------------------------------
 
-/// Admin banners as a swipeable carousel with page dots. With none configured
-/// it shows the garage's own "Book a service" picture, so Home is never bare.
+/// The F&F hero banner first, then the admin banners, as a swipeable carousel
+/// with page dots. With no admin banner configured only the hero shows, so
+/// Home is never bare.
 class HomeBannerCarousel extends ConsumerStatefulWidget {
   const HomeBannerCarousel({super.key});
 
@@ -204,38 +235,47 @@ class _HomeBannerCarouselState extends ConsumerState<HomeBannerCarousel> {
   @override
   Widget build(BuildContext context) {
     final banners = ref.watch(bannersProvider).valueOrNull ?? const [];
-    if (banners.isEmpty) return const _DefaultBanner();
     final scheme = Theme.of(context).colorScheme;
+    final count = banners.length + 1;
     return Column(
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: AspectRatio(
-            aspectRatio: 16 / 8,
-            child: PageView.builder(
-              key: const ValueKey('banner-carousel'),
-              controller: _controller,
-              itemCount: banners.length,
-              onPageChanged: (i) => setState(() => _page = i),
-              itemBuilder: (context, i) =>
-                  _BannerSlide(banner: banners[i], onTap: _open),
-            ),
-          ),
+        AspectRatio(
+          aspectRatio: HomeHeroBanner.aspectRatio,
+          child: count == 1
+              ? HomeHeroBanner(
+                  onBook: () => context.push(AppRoutes.browseServices),
+                )
+              : ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: PageView.builder(
+                    key: const ValueKey('banner-carousel'),
+                    controller: _controller,
+                    itemCount: count,
+                    onPageChanged: (i) => setState(() => _page = i),
+                    itemBuilder: (context, i) => i == 0
+                        ? HomeHeroBanner(
+                            onBook: () =>
+                                context.push(AppRoutes.browseServices),
+                          )
+                        : _BannerSlide(banner: banners[i - 1], onTap: _open),
+                  ),
+                ),
         ),
-        if (banners.length > 1)
+        if (count > 1)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                for (var i = 0; i < banners.length; i++)
+                for (var i = 0; i < count; i++)
                   AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
                     margin: const EdgeInsets.symmetric(horizontal: 3),
                     width: i == _page ? 18 : 6,
                     height: 6,
                     decoration: BoxDecoration(
-                      color: i == _page ? scheme.primary : scheme.outlineVariant,
+                      color:
+                          i == _page ? scheme.primary : scheme.outlineVariant,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
@@ -348,81 +388,10 @@ class _BannerSlide extends StatelessWidget {
   }
 }
 
-/// The garage's own banner (shown when no admin banner is configured). The
-/// picture's left half is a pale-blue fade, so the navy text sits on it in both
-/// themes.
-class _DefaultBanner extends StatelessWidget {
-  const _DefaultBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: AspectRatio(
-        aspectRatio: 1672 / 940,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.asset(
-              BrandAssets.homeBanner,
-              key: const ValueKey('home-banner'),
-              fit: BoxFit.cover,
-              alignment: Alignment.centerRight,
-              semanticLabel: 'A mechanic servicing a scooter and a bike at a '
-                  'customer\'s doorstep',
-              errorBuilder: (context, error, stack) =>
-                  const ColoredBox(color: Color(0xFFDBEAFE)),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FractionallySizedBox(
-                widthFactor: 0.58,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 14),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Reliable Two Wheeler Service At Your Doorstep',
-                        style: textTheme.titleMedium?.copyWith(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Book service, track in real time, ride worry free.',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      FilledButton(
-                        onPressed: () => context.push(AppRoutes.browseServices),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(130, 44),
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
-                        ),
-                        child: const Text('Book a service'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 // ---- Quick services -------------------------------------------------------------
 
-/// Shortcuts built from the live catalogue: only the ones that exist show.
+/// The five shortcuts under the banner: Book a Mechanic, Service Packages,
+/// Schedule Service, Consultation (Call) and Offers & Coupons.
 class QuickServices extends StatelessWidget {
   const QuickServices({super.key, required this.services});
 
@@ -433,37 +402,48 @@ class QuickServices extends StatelessWidget {
     final consult = services
         .where((s) => s.name.toLowerCase().contains('consult'))
         .firstOrNull;
-    final hasMechanic = services.any((s) => s.catalogTab == CatalogTab.mechanic);
-    final hasPackages = services.any((s) => s.catalogTab == CatalogTab.package);
     final tiles = <_QuickTile>[
-      if (hasMechanic)
-        _QuickTile(
-          key: const ValueKey('quick-mechanic'),
-          icon: Icons.engineering_outlined,
-          title: 'Book a Mechanic',
-          route: AppRoutes.servicesTab(CatalogTab.mechanic.apiValue),
-        ),
-      if (hasPackages)
-        _QuickTile(
-          key: const ValueKey('quick-packages'),
-          icon: Icons.inventory_2_outlined,
-          title: 'Service Packages',
-          route: AppRoutes.servicesTab(CatalogTab.package.apiValue),
-        ),
-      if (consult != null)
-        _QuickTile(
-          key: const ValueKey('quick-consultation'),
-          icon: Icons.forum_outlined,
-          title: 'Mechanic Consultation',
-          route: AppRoutes.serviceDetail(consult.id),
-        ),
+      _QuickTile(
+        key: const ValueKey('quick-mechanic'),
+        icon: Icons.build_outlined,
+        lines: 'Book a\nMechanic',
+        route: AppRoutes.servicesTab(CatalogTab.mechanic.apiValue),
+      ),
+      _QuickTile(
+        key: const ValueKey('quick-packages'),
+        icon: Icons.layers_outlined,
+        lines: 'Service\nPackages',
+        route: AppRoutes.servicesTab(CatalogTab.package.apiValue),
+      ),
+      const _QuickTile(
+        key: ValueKey('quick-schedule'),
+        icon: Icons.calendar_month_outlined,
+        lines: 'Schedule\nService',
+        route: AppRoutes.browseServices,
+      ),
+      _QuickTile(
+        key: const ValueKey('quick-consultation'),
+        icon: Icons.headset_mic_outlined,
+        lines: 'Consultation\n(Call)',
+        route: consult == null
+            ? AppRoutes.support
+            : AppRoutes.serviceDetail(consult.id),
+      ),
+      const _QuickTile(
+        key: ValueKey('quick-offers'),
+        icon: Icons.local_offer_outlined,
+        lines: 'Offers &\nCoupons',
+        route: AppRoutes.offers,
+      ),
     ];
-    if (tiles.isEmpty) return const SizedBox.shrink();
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final tile in tiles) Expanded(child: tile),
+          for (var i = 0; i < tiles.length; i++) ...[
+            if (i > 0) const SizedBox(width: 6),
+            Expanded(child: tiles[i]),
+          ],
         ],
       ),
     );
@@ -474,41 +454,44 @@ class _QuickTile extends StatelessWidget {
   const _QuickTile({
     super.key,
     required this.icon,
-    required this.title,
+    required this.lines,
     required this.route,
   });
 
   final IconData icon;
-  final String title;
+
+  /// The label on two lines.
+  final String lines;
   final String route;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push(route),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Semantics(
+      button: true,
+      label: lines.replaceAll('\n', ' '),
+      child: ExcludeSemantics(
+        child: HomeCard(
+          onTap: () => context.push(route),
+          radius: 14,
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 12),
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              CircleAvatar(
-                backgroundColor: scheme.primaryContainer,
-                foregroundColor: scheme.primary,
-                child: Icon(icon),
-              ),
+              Icon(icon, size: 28, color: HomeColors.blue),
               const SizedBox(height: 8),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: scheme.onSurface,
-                      fontWeight: FontWeight.w600,
-                    ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  lines,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
+                    color: dark ? null : HomeColors.navy,
+                  ),
+                ),
               ),
             ],
           ),
@@ -572,8 +555,7 @@ class OffersStrip extends ConsumerWidget {
                         [
                           if (c.minOrderAmount > 0)
                             'Min. ${formatMoney(c.minOrderAmount)}',
-                          if (c.endsAt != null)
-                            'Till ${formatDate(c.endsAt!)}',
+                          if (c.endsAt != null) 'Till ${formatDate(c.endsAt!)}',
                         ].join(' · '),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -595,63 +577,116 @@ class OffersStrip extends ConsumerWidget {
 
 // ---- How it works -----------------------------------------------------------------
 
-/// The four steps of a booking, in plain words.
+/// The five steps of a booking in one row: Choose Service, Pick a Time, We
+/// Come to You, Make Payment, Service Completed.
 class HowItWorksSection extends StatelessWidget {
   const HowItWorksSection({super.key});
 
-  static const _steps = <(IconData, String, String)>[
-    (Icons.search, 'Choose a service', 'Pick what your bike or scooter needs.'),
-    (Icons.event_available_outlined, 'Pick a time', 'Select your address and a slot.'),
-    (Icons.engineering_outlined, 'We come to you', 'A mechanic is assigned and tracked in the app.'),
-    (Icons.verified_outlined, 'Pay after service', 'Approve any extras, then pay the balance.'),
+  static const _steps = <(IconData, String, String, Color)>[
+    (
+      Icons.event_available_outlined,
+      'Choose\nService',
+      'Pick what\nyou need',
+      HomeColors.blue
+    ),
+    (
+      Icons.location_on_outlined,
+      'Pick a\nTime',
+      'Select date\n& slot',
+      HomeColors.blue
+    ),
+    (
+      Icons.engineering_outlined,
+      'We Come\nto You',
+      'Our mechanic\nvisits',
+      HomeColors.blue
+    ),
+    (
+      Icons.credit_card_outlined,
+      'Make\nPayment',
+      'Pay\nsecurely',
+      HomeColors.blue
+    ),
+    (
+      Icons.check_circle,
+      'Service\nCompleted',
+      'Ride\nworry-free',
+      Color(0xFF16A34A)
+    ),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return Card(
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final navy = dark ? Colors.white : HomeColors.navy;
+    return Column(
       key: const ValueKey('how-it-works'),
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              header: true,
-              child: Text('How it works', style: textTheme.titleLarge),
-            ),
-            const SizedBox(height: 12),
-            for (var i = 0; i < _steps.length; i++)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CircleAvatar(
-                      radius: 18,
-                      backgroundColor: scheme.primaryContainer,
-                      foregroundColor: scheme.primary,
-                      child: Icon(_steps[i].$1, size: 20),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('${i + 1}. ${_steps[i].$2}',
-                              style: textTheme.titleSmall),
-                          Text(_steps[i].$3, style: textTheme.bodySmall),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const HomeSectionTitle(
+          title: 'How It Works',
+          icon: Icons.bolt,
+          iconColor: HomeColors.blue,
         ),
-      ),
+        HomeCard(
+          color: dark ? null : const Color(0xFFF1F6FF),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < _steps.length; i++) ...[
+                Expanded(
+                  child: Column(
+                    children: [
+                      CircleAvatar(
+                        radius: 19,
+                        backgroundColor: _steps[i].$4 == HomeColors.blue
+                            ? HomeColors.softBlue
+                            : Colors.transparent,
+                        child:
+                            Icon(_steps[i].$1, size: 22, color: _steps[i].$4),
+                      ),
+                      const SizedBox(height: 6),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _steps[i].$2,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            height: 1.2,
+                            fontWeight: FontWeight.w800,
+                            color: navy,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _steps[i].$3,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 9.5,
+                            height: 1.2,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (i < _steps.length - 1)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 12),
+                    child: Icon(Icons.chevron_right,
+                        size: 14, color: Color(0xFF475569)),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

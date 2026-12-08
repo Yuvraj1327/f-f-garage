@@ -13,6 +13,8 @@ import '../../../data/models/enums.dart';
 import '../../../data/models/vehicle.dart';
 import '../../../data/providers/data_providers.dart';
 import '../../experience/providers/experience_providers.dart';
+import '../../home/presentation/home_style.dart';
+import '../../profile/presentation/profile_header.dart';
 import '../providers/vehicle_providers.dart';
 
 /// My Garage: the customer's saved two-wheelers. Pick the one to service, set a
@@ -25,62 +27,81 @@ class VehiclesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final vehicles = ref.watch(vehiclesProvider);
     final selected = ref.watch(selectedVehicleProvider);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Garage'),
-        actions: [
-          IconButton(
-            key: const ValueKey('open-reminders'),
-            tooltip: 'Maintenance reminders',
-            icon: const Icon(Icons.event_repeat_outlined),
-            onPressed: () => context.push(AppRoutes.reminders),
+    final addButton = TextButton.icon(
+      key: const ValueKey('add-vehicle'),
+      onPressed: () => context.push(AppRoutes.vehicleNew),
+      icon: const Icon(Icons.add, size: 22),
+      label: const Text('Add Vehicle'),
+      style: TextButton.styleFrom(
+        foregroundColor: HomeColors.blue,
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+      ),
+    );
+    Widget titleRow() => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    'My Garage',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white
+                          : HomeColors.navy,
+                    ),
+                  ),
+                ),
+              ),
+              addButton,
+            ],
           ),
-        ],
-      ),
+        );
+    return Scaffold(
       bottomNavigationBar: navFor(ref, NavTab.garage),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const ValueKey('add-vehicle'),
-        onPressed: () => context.push(AppRoutes.vehicleNew),
-        icon: const Icon(Icons.add),
-        label: const Text('Add vehicle'),
-      ),
-      body: SafeArea(
-        child: AsyncView<List<Vehicle>>(
-          value: vehicles,
-          loading: const ListSkeleton(count: 2),
-          onRetry: () => ref.invalidate(vehiclesProvider),
-          builder: (items) {
-            if (items.isEmpty) {
-              return RefreshIndicator(
-                onRefresh: () => ref.refresh(vehiclesProvider.future),
-                child: ListView(
-                  children: const [
-                    SizedBox(height: 80),
-                    EmptyView(
+      body: AsyncView<List<Vehicle>>(
+        value: vehicles,
+        loading: const ListSkeleton(count: 2),
+        onRetry: () => ref.invalidate(vehiclesProvider),
+        builder: (items) {
+          return RefreshIndicator(
+            onRefresh: () => ref.refresh(vehiclesProvider.future),
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 24),
+              children: [
+                const ProfileHeader(page: ProfilePage.garage),
+                titleRow(),
+                if (items.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 24),
+                    child: EmptyView(
                       icon: Icons.two_wheeler,
                       message: 'No vehicles saved yet.\n'
                           'Add your bike or scooter to book faster.',
                     ),
-                  ],
-                ),
-              );
-            }
-            return RefreshIndicator(
-              onRefresh: () => ref.refresh(vehiclesProvider.future),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                children: [
-                  const _RemindersSummary(),
-                  for (final vehicle in items)
-                    _VehicleCard(
-                      vehicle: vehicle,
-                      selected: vehicle.id == selected?.id,
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const _RemindersSummary(),
+                        for (final vehicle in items)
+                          _VehicleCard(
+                            vehicle: vehicle,
+                            selected: vehicle.id == selected?.id,
+                          ),
+                      ],
                     ),
-                ],
-              ),
-            );
-          },
-        ),
+                  ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

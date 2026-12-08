@@ -62,10 +62,12 @@ String? authRedirect({
 }
 
 /// The profile pages that only make sense for a customer.
-bool _isCustomerProfilePage(String location) =>
-    _isInside(location, AppRoutes.paymentHistory) ||
-    _isInside(location, AppRoutes.addresses) ||
-    _isInside(location, AppRoutes.offers);
+bool _isCustomerProfilePage(String location) {
+  final path = Uri.tryParse(location)?.path ?? location;
+  return _isInside(path, AppRoutes.paymentHistory) ||
+      _isInside(path, AppRoutes.addresses) ||
+      _isInside(path, AppRoutes.offers);
+}
 
 /// Screens every signed-in role may open: profile (and its edit and FAQ
 /// pages), support and settings.

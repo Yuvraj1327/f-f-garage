@@ -307,10 +307,7 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('home-search')), 'general');
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
-      expect(
-        find.descendant(of: find.byType(AppBar), matching: find.text('Services')),
-        findsOneWidget,
-      );
+      expect(find.text('Our Services'), findsOneWidget);
       expect(find.widgetWithText(TextField, 'general'), findsOneWidget);
     });
   });
@@ -325,7 +322,7 @@ void main() {
       expect(harness.location.calls, 0);
     });
 
-    testWidgets('allowing shows the address, serviceability and a map',
+    testWidgets('allowing shows the address and serviceability',
         (tester) async {
       useTallScreen(tester);
       final harness = AppHarness(role: UserRole.customer, mapsEnabled: true);
@@ -338,7 +335,6 @@ void main() {
       expect(harness.location.calls, 1);
       expect(find.textContaining('12 MG Road'), findsOneWidget);
       expect(find.text('We service this area'), findsOneWidget);
-      expect(harness.mapView.spec?.marker, isNotNull);
       expect(harness.preferences.getBool(HomeLocationController.grantedKey),
           isTrue);
     });

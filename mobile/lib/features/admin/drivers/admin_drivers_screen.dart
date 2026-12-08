@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
-import '../../../core/widgets/app_nav.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/status_badge.dart';
@@ -33,7 +32,8 @@ class AdminDriversScreen extends ConsumerWidget {
           builder: (items) {
             if (items.isEmpty) {
               return const EmptyView(
-                message: 'No drivers yet.\nAdd one so bookings can be assigned.',
+                message:
+                    'No drivers yet.\nAdd one so bookings can be assigned.',
               );
             }
             return RefreshIndicator(
@@ -41,7 +41,8 @@ class AdminDriversScreen extends ConsumerWidget {
               child: ListView.builder(
                 padding: const EdgeInsets.only(bottom: 88),
                 itemCount: items.length,
-                itemBuilder: (context, index) => _DriverTile(driver: items[index]),
+                itemBuilder: (context, index) =>
+                    _DriverTile(driver: items[index]),
               ),
             );
           },

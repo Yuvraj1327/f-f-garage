@@ -6,6 +6,7 @@ import 'package:ff_garage/data/models/enums.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/booking_journey.dart' show useTallScreen;
 import '../support/fakes_catalog.dart';
 import '../support/pump_app.dart';
 
@@ -15,14 +16,16 @@ String _asset(WidgetTester tester, Finder f) =>
 void main() {
   testWidgets('customer home shows the mechanic banner with Book a service',
       (tester) async {
+    useTallScreen(tester);
     await AppHarness(role: UserRole.customer).pump(tester);
     final banner = find.byKey(const ValueKey('home-banner'));
     expect(banner, findsOneWidget);
-    expect(_asset(tester, banner), BrandAssets.homeBanner);
-    expect(find.widgetWithText(FilledButton, 'Book a service'), findsOneWidget);
+    expect(_asset(tester, banner), BrandAssets.homeHero);
+    expect(find.byKey(const ValueKey('home-header')), findsOneWidget);
+    expect(find.byKey(const ValueKey('hero-book')), findsOneWidget);
   });
 
-  testWidgets('home scrolls to the two promo sections and nothing overflows',
+  testWidgets('home scrolls to How It Works and Why Choose, nothing overflows',
       (tester) async {
     tester.view.physicalSize = const Size(360, 700);
     tester.view.devicePixelRatio = 1;
@@ -32,40 +35,38 @@ void main() {
 
     final scroll = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('how-it-works')),
+      300,
+      scrollable: scroll,
+    );
+    for (final step in ['Make\nPayment', 'Service\nCompleted']) {
+      expect(find.text(step), findsOneWidget);
+    }
+    await tester.scrollUntilVisible(
       find.byKey(const ValueKey('promo-why-choose')),
       300,
       scrollable: scroll,
     );
-    expect(find.text('Why Choose F&F Garage?'), findsOneWidget);
-    expect(_asset(tester, find.byKey(const ValueKey('promo-bike-image'))),
-        BrandAssets.promoBike);
+    expect(find.text('Why Choose F&F Garage'), findsOneWidget);
     for (final benefit in [
-      'Convenient doorstep service',
-      'Skilled mechanics',
-      'Transparent pricing',
-      'Easy booking',
+      'Doorstep\nConvenience',
+      'Verified\nMechanics',
+      'Transparent\nPricing',
+      'Quality\nService',
     ]) {
       expect(find.text(benefit), findsOneWidget);
     }
-
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('promo-scooter')),
-      300,
-      scrollable: scroll,
-    );
-    expect(find.text('Reliable scooter servicing'), findsOneWidget);
-    expect(_asset(tester, find.byKey(const ValueKey('promo-scooter-image'))),
-        BrandAssets.promoScooter);
     expect(tester.takeException(), isNull);
     // The bottom navbar stays on screen.
     expect(find.byKey(const ValueKey('nav-home')), findsOneWidget);
   });
 
-  testWidgets('browse services lists the 4 tabs and a vehicle toggle',
+  testWidgets(
+      'browse services lists the tabs (All and the four types) and a vehicle toggle',
       (tester) async {
     await AppHarness(role: UserRole.customer).pump(tester);
     await openServices(tester);
-    expect(find.text('2-Wheeler Services'), findsOneWidget);
+    expect(find.text('All Services'), findsWidgets);
     expect(find.byKey(const ValueKey('vehicle-type-toggle')), findsOneWidget);
     expect(find.text('Book a Mechanic'), findsWidgets);
     expect(find.text('Service Packages'), findsWidgets);
@@ -85,14 +86,17 @@ void main() {
     expect(BrandAssets.scooter, 'assets/images/scooter.jpg');
     expect(BrandAssets.bike, 'assets/images/bike.jpg');
     expect(BrandAssets.homeBanner, 'assets/images/home_banner.jpg');
+      expect(BrandAssets.homeHero, 'assets/images/home_hero.jpg');
     expect(BrandAssets.promoBike, 'assets/images/promo_bike_service.jpg');
     expect(BrandAssets.promoScooter, 'assets/images/promo_scooter_service.jpg');
   });
 
   group('service pictures and icons', () {
     test('the three headline services get their own picture', () {
-      expect(serviceAssetFor('Book a Mechanic')!.square, contains('book_mechanic'));
-      expect(serviceAssetFor('Check My Vehicle')!.banner, contains('check_vehicle'));
+      expect(serviceAssetFor('Book a Mechanic')!.square,
+          contains('book_mechanic'));
+      expect(serviceAssetFor('Check My Vehicle')!.banner,
+          contains('check_vehicle'));
       expect(serviceAssetFor('Mechanic Consultation')!.square,
           contains('mechanic_consultation'));
       expect(serviceAssetFor('Brake Pad Replacement'), isNull);
@@ -101,8 +105,16 @@ void main() {
     test('every part category has its own icon', () {
       final icons = {
         for (final c in [
-          'Engine', 'Brakes', 'Battery', 'Chain', 'Cables', 'Lights', 'Tyres',
-          'Filters', 'Lubricants', 'Electrical',
+          'Engine',
+          'Brakes',
+          'Battery',
+          'Chain',
+          'Cables',
+          'Lights',
+          'Tyres',
+          'Filters',
+          'Lubricants',
+          'Electrical',
         ])
           c: serviceIconFor(c),
       };
@@ -146,7 +158,8 @@ void main() {
       final banner = find.byKey(const ValueKey('service-banner'));
       expect(banner, findsOneWidget);
       final width = tester.getSize(banner).width;
-      expect(width, tester.view.physicalSize.width / tester.view.devicePixelRatio);
+      // Full width of the content column (which is capped on wide screens).
+      expect(width, greaterThanOrEqualTo(700));
       expect(find.byKey(const ValueKey('detail-name')), findsOneWidget);
       expect(find.byKey(const ValueKey('detail-price')), findsOneWidget);
       expect(find.byKey(const ValueKey('detail-duration')), findsOneWidget);

@@ -22,7 +22,7 @@ void main() {
         (tester) async {
       final harness = customerHarness();
       await harness.pump(tester);
-      await tapText(tester, 'My Bookings');
+      await tapText(tester, 'Bookings');
 
       expect(find.text('You have no bookings yet.'), findsOneWidget);
       expect(find.text('Browse services'), findsOneWidget);
@@ -42,8 +42,8 @@ void main() {
       goTo(tester, '/home/bookings');
       await tester.pumpAndSettle();
 
-      expect(find.text('FF-000002 - Wash'), findsOneWidget);
-      expect(find.text('FF-000001 - General Service'), findsOneWidget);
+      expect(find.text('FF-000002'), findsOneWidget);
+      expect(find.text('FF-000001'), findsOneWidget);
       expect(find.text('Awaiting payment'), findsOneWidget);
       expect(find.text('Confirmed'), findsOneWidget);
       expect(find.text('₹299'), findsOneWidget);
@@ -81,8 +81,8 @@ void main() {
       await tester.tap(find.widgetWithText(ChoiceChip, 'Completed'));
       await tester.pumpAndSettle();
       expect(harness.bookingRepo.lists.last.statuses, [BookingStatus.completed]);
-      expect(find.text('FF-000002 - General Service'), findsOneWidget);
-      expect(find.text('FF-000001 - General Service'), findsNothing);
+      expect(find.text('FF-000002'), findsOneWidget);
+      expect(find.text('FF-000001'), findsNothing);
 
       await tester.tap(find.widgetWithText(ChoiceChip, 'Cancelled'));
       await tester.pumpAndSettle();
@@ -92,7 +92,7 @@ void main() {
       await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
       await tester.pumpAndSettle();
       expect(harness.bookingRepo.lists.last.statuses, isNull);
-      expect(find.text('FF-000001 - General Service'), findsOneWidget);
+      expect(find.text('FF-000001'), findsOneWidget);
     });
 
     testWidgets('loads more pages on request', (tester) async {
@@ -114,6 +114,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(harness.bookingRepo.lists.last.offset, 20);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('booking-b1')),
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.byKey(const ValueKey('booking-b1')), findsOneWidget);
       expect(find.text('Load more'), findsNothing);
     });
@@ -128,11 +133,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Unable to reach the server.'), findsOneWidget);
-      expect(find.text('FF-000001 - General Service'), findsNothing);
+      expect(find.text('FF-000001'), findsNothing);
 
       harness.bookingRepo.error = null;
       await tapText(tester, 'Retry');
-      expect(find.text('FF-000001 - General Service'), findsOneWidget);
+      expect(find.text('FF-000001'), findsOneWidget);
     });
   });
 

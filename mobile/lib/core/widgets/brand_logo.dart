@@ -7,7 +7,12 @@ abstract final class BrandAssets {
   static const String logo = 'assets/images/logo.png';
   static const String scooter = 'assets/images/scooter.jpg';
   static const String bike = 'assets/images/bike.jpg';
+  /// The picture behind every page header.
+  static const String headerBg = 'assets/images/header_bg.jpg';
   static const String homeBanner = 'assets/images/home_banner.jpg';
+
+  /// Photo of the Home hero banner (mechanic servicing a motorcycle).
+  static const String homeHero = 'assets/images/home_hero.jpg';
   static const String onboardingHero = 'assets/images/onboarding_hero.jpg';
 
   /// Home promo sections: a mechanic servicing a motorcycle / a scooter.

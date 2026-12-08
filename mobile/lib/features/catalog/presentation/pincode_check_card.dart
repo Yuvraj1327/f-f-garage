@@ -6,6 +6,7 @@ import '../../../core/widgets/async_view.dart';
 import '../../../data/models/service_area.dart';
 import '../../../data/providers/data_providers.dart';
 import '../../auth/presentation/widgets/auth_widgets.dart';
+import '../../home/presentation/home_style.dart';
 
 /// "Do you service my area?" - the customer types a PIN code and gets a clear
 /// yes or no.
@@ -59,68 +60,78 @@ class _PincodeCheckCardState extends ConsumerState<PincodeCheckCard> {
   @override
   Widget build(BuildContext context) {
     final result = _result;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Do we service your area?',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _pincode,
-                      enabled: !_busy,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.search,
-                      maxLength: 7,
-                      validator: Validators.pincode,
-                      onFieldSubmitted: (_) => _check(),
-                      decoration: const InputDecoration(
-                        labelText: 'PIN code',
-                        counterText: '',
-                      ),
-                    ),
+    return HomeCard(
+      radius: 18,
+      padding: const EdgeInsets.all(16),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.location_on_outlined,
+                    color: HomeColors.blue, size: 22),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Do we service your area?',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
                   ),
-                  const SizedBox(width: 12),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: SizedBox(
-                      width: 96,
-                      height: 48,
-                      child: BusyButton(
-                        label: 'Check',
-                        busy: _busy,
-                        onPressed: _check,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 8),
-                MessageBanner(message: _error!),
-              ],
-              if (result != null) ...[
-                const SizedBox(height: 8),
-                MessageBanner(
-                  isError: !result.serviceable,
-                  message: result.serviceable
-                      ? 'Good news! We service ${result.areaName}, '
-                          '${result.city} (${result.pincode}).'
-                      : 'Sorry, we do not service ${result.pincode} yet.',
                 ),
               ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: _pincode,
+                    enabled: !_busy,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.search,
+                    maxLength: 7,
+                    validator: Validators.pincode,
+                    onFieldSubmitted: (_) => _check(),
+                    decoration: const InputDecoration(
+                      labelText: 'PIN code',
+                      counterText: '',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: SizedBox(
+                    width: 116,
+                    height: 48,
+                    child: BusyButton(
+                      label: 'Check',
+                      busy: _busy,
+                      onPressed: _check,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              MessageBanner(message: _error!),
             ],
-          ),
+            if (result != null) ...[
+              const SizedBox(height: 8),
+              MessageBanner(
+                isError: !result.serviceable,
+                message: result.serviceable
+                    ? 'Good news! We service ${result.areaName}, '
+                        '${result.city} (${result.pincode}).'
+                    : 'Sorry, we do not service ${result.pincode} yet.',
+              ),
+            ],
+          ],
         ),
       ),
     );

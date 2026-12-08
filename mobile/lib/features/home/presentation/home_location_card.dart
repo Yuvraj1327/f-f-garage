@@ -5,9 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../data/models/place.dart';
 import '../../../data/services/location_service.dart';
-import '../../maps/map_providers.dart';
-import '../../maps/map_view.dart';
 import '../providers/home_location.dart';
+import 'home_style.dart';
 
 /// The location-first part of Home: why we want the location (first visit), the
 /// current address on a map with a pin, whether the garage services it, and a
@@ -34,7 +33,7 @@ class HomeLocationCard extends ConsumerWidget {
           ),
         );
       case HomeLocationPhase.found:
-        return _FoundCard(state: state);
+        return _Frame(child: _FoundCard(state: state));
       case HomeLocationPhase.declined:
         return _DeclinedCard(problem: state.problem);
     }
@@ -47,10 +46,9 @@ class _Frame extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) => HomeCard(
         key: const ValueKey('home-location'),
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        clipBehavior: Clip.antiAlias,
+        padding: EdgeInsets.zero,
         child: child,
       );
 }
@@ -167,7 +165,7 @@ class _DeclinedCard extends ConsumerWidget {
               children: [
                 FilledButton.tonal(
                   key: const ValueKey('choose-on-map'),
-                  onPressed: () => _pick(context, ref, null),
+                  onPressed: () => pickHomeLocation(context, ref, null),
                   child: const Text('Choose on map'),
                 ),
                 OutlinedButton(
@@ -185,7 +183,12 @@ class _DeclinedCard extends ConsumerWidget {
   }
 }
 
-Future<void> _pick(BuildContext context, WidgetRef ref, MapPoint? from) async {
+/// Opens the map picker and keeps what was chosen as the Home location.
+Future<void> pickHomeLocation(
+  BuildContext context,
+  WidgetRef ref,
+  MapPoint? from,
+) async {
   final picked = await context.push<PickedLocation>(
     AppRoutes.pickLocation,
     extra: from,
@@ -204,86 +207,94 @@ class _FoundCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final point = state.point!;
     final place = state.place;
-    final mapsOn = ref.watch(mapsAvailableProvider);
     final serviceable = place?.serviceable;
-    return _Frame(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (mapsOn)
-            // A preview: tapping opens the full map, where the pin can be moved.
-            // (A pannable map inside a scrolling page would trap the scroll.)
-            GestureDetector(
-              key: const ValueKey('home-map'),
-              onTap: () => _pick(context, ref, point),
-              child: SizedBox(
-                height: 150,
-                child: IgnorePointer(
-                  child: ref.watch(mapViewBuilderProvider)(
-                    context,
-                    MapViewSpec(
-                      center: point,
-                      zoom: 16,
-                      interactive: false,
-                      marker: point,
+    // "Bhopal, MP" as the headline, the full address under it.
+    final area = [
+      if (place?.city != null) place!.city!,
+      if (place?.state != null) place!.state!,
+    ].join(', ');
+    final headline =
+        area.isNotEmpty ? area : (place?.formattedAddress ?? 'Pinned location');
+    final detail = area.isNotEmpty ? place?.formattedAddress : null;
+    return InkWell(
+      onTap: () => pickHomeLocation(context, ref, point),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        child: Row(
+          children: [
+            const Icon(Icons.location_on, color: HomeColors.blue, size: 30),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    headline,
+                    key: const ValueKey('home-address'),
+                    style: textTheme.titleSmall?.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: dark ? null : HomeColors.navy,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
+                  if (detail != null)
+                    Text(
+                      detail,
+                      style: textTheme.bodySmall?.copyWith(fontSize: 12),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  // No street address could be looked up: say so, and keep
+                  // the coordinates as small print rather than the headline.
+                  if (place == null)
+                    Text(
+                      'Address not available right now (${point.asQuery})',
+                      key: const ValueKey('home-address-fallback'),
+                      style: textTheme.bodySmall,
+                    ),
+                  if (serviceable != null)
+                    Text(
+                      serviceable
+                          ? 'We service this area'
+                          : "We don't service this area yet"
+                              '${place?.pincode == null ? '' : ' (${place!.pincode})'}',
+                      key: const ValueKey('home-serviceable'),
+                      style: textTheme.bodySmall?.copyWith(
+                        fontSize: 11.5,
+                        color: serviceable ? scheme.secondary : scheme.error,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                ],
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-            child: Row(
-              children: [
-                Icon(Icons.location_on, color: scheme.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        place?.formattedAddress ?? 'Pinned location',
-                        key: const ValueKey('home-address'),
-                        style: textTheme.titleSmall,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      // No street address could be looked up: say so, and keep
-                      // the coordinates as small print rather than the headline.
-                      if (place == null)
-                        Text(
-                          'Address not available right now (${point.asQuery})',
-                          key: const ValueKey('home-address-fallback'),
-                          style: textTheme.bodySmall,
-                        ),
-                      if (serviceable != null)
-                        Text(
-                          serviceable
-                              ? 'We service this area'
-                              : "We don't service this area yet"
-                                  '${place?.pincode == null ? '' : ' (${place!.pincode})'}',
-                          key: const ValueKey('home-serviceable'),
-                          style: textTheme.bodySmall?.copyWith(
-                            color: serviceable
-                                ? scheme.secondary
-                                : scheme.error,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                    ],
-                  ),
+            const SizedBox(width: 8),
+            OutlinedButton(
+              key: const ValueKey('change-location'),
+              onPressed: () => pickHomeLocation(context, ref, point),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: HomeColors.blue,
+                side: const BorderSide(color: HomeColors.blue, width: 1.4),
+                minimumSize: const Size(0, 36),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                TextButton(
-                  key: const ValueKey('change-location'),
-                  onPressed: () => _pick(context, ref, point),
-                  child: const Text('Change'),
+                textStyle: textTheme.labelLarge?.copyWith(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
                 ),
-              ],
+              ),
+              child: const Text('Change'),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

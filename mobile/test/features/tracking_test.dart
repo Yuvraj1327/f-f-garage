@@ -194,7 +194,7 @@ void main() {
         'Ravi Kumar is on the way',
       );
       expect(bookingProgressLine(booking(status: BookingStatus.inProgress)),
-          'Service started');
+          'Service in progress');
       expect(
         bookingProgressLine(booking(
           status: BookingStatus.completed,
@@ -409,7 +409,8 @@ void main() {
       );
       await harness.pump(tester);
       expect(find.byKey(const ValueKey('notifications-bell')), findsOneWidget);
-      expect(find.text('2'), findsOneWidget);
+      // The Home header shows a plain red dot; the count is in the tooltip.
+      expect(find.byTooltip('Notifications (2 unread)'), findsOneWidget);
     });
 
     testWidgets('has no count when everything is read', (tester) async {

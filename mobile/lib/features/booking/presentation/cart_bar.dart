@@ -8,14 +8,23 @@ import '../providers/booking_providers.dart';
 
 /// The cart icon for app bars, with a badge while a service is in the cart.
 class CartIconButton extends ConsumerWidget {
-  const CartIconButton({super.key});
+  const CartIconButton({super.key, this.style, this.iconSize, this.iconColor});
+
+  /// Optional look (e.g. the round white buttons of the Home header).
+  final ButtonStyle? style;
+  final double? iconSize;
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final count = ref.watch(bookingFlowProvider.select((f) => f.hasPackage)) ? 1 : 0;
+    final count =
+        ref.watch(bookingFlowProvider.select((f) => f.hasPackage)) ? 1 : 0;
     return IconButton(
       key: const ValueKey('cart-icon'),
       tooltip: count > 0 ? 'Cart ($count)' : 'Cart',
+      style: style,
+      iconSize: iconSize,
+      color: iconColor,
       icon: Badge(
         isLabelVisible: count > 0,
         label: Text('$count'),
@@ -86,12 +95,14 @@ class CartBar extends ConsumerWidget {
                 key: const ValueKey('cart-checkout'),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(96, 44),
-                  backgroundColor: Theme.of(context).brightness == Brightness.dark
-                      ? scheme.secondary
-                      : Colors.white,
-                  foregroundColor: Theme.of(context).brightness == Brightness.dark
-                      ? scheme.onSecondary
-                      : scheme.primary,
+                  backgroundColor:
+                      Theme.of(context).brightness == Brightness.dark
+                          ? scheme.secondary
+                          : Colors.white,
+                  foregroundColor:
+                      Theme.of(context).brightness == Brightness.dark
+                          ? scheme.onSecondary
+                          : scheme.primary,
                 ),
                 onPressed: () => context.push(AppRoutes.cart),
                 child: const Text('View cart'),

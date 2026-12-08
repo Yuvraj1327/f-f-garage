@@ -69,7 +69,8 @@ void main() {
     });
     test('can open home and profile', () {
       expect(
-        _go(AuthStatus.authenticated, UserRole.customer, AppRoutes.customerHome),
+        _go(AuthStatus.authenticated, UserRole.customer,
+            AppRoutes.customerHome),
         isNull,
       );
       expect(
@@ -180,12 +181,14 @@ void main() {
         AppRoutes.adminAvailability,
         AppRoutes.profile,
       ]) {
-        expect(_go(AuthStatus.authenticated, UserRole.admin, route), isNull, reason: route);
+        expect(_go(AuthStatus.authenticated, UserRole.admin, route), isNull,
+            reason: route);
       }
     });
 
     test('the admin sign-in screen is public', () {
-      expect(_go(AuthStatus.unauthenticated, null, AppRoutes.adminLogin), isNull);
+      expect(
+          _go(AuthStatus.unauthenticated, null, AppRoutes.adminLogin), isNull);
     });
   });
 
@@ -208,7 +211,8 @@ void main() {
 
     test('signed-out users are sent to login from every admin page', () {
       for (final route in adminPages) {
-        expect(_go(AuthStatus.unauthenticated, null, route), AppRoutes.login, reason: route);
+        expect(_go(AuthStatus.unauthenticated, null, route), AppRoutes.login,
+            reason: route);
       }
     });
 
@@ -232,7 +236,8 @@ void main() {
         AppRoutes.browseServices,
         AppRoutes.serviceDetail('abc'),
       ]) {
-        expect(_go(AuthStatus.authenticated, UserRole.customer, route), isNull, reason: route);
+        expect(_go(AuthStatus.authenticated, UserRole.customer, route), isNull,
+            reason: route);
         expect(
           _go(AuthStatus.authenticated, UserRole.driver, route),
           AppRoutes.driverHome,
@@ -253,10 +258,16 @@ void main() {
         AppRoutes.bookingPay('abc'),
       ];
       for (final route in pages) {
-        expect(_go(AuthStatus.authenticated, UserRole.customer, route), isNull, reason: route);
-        expect(_go(AuthStatus.authenticated, UserRole.driver, route), AppRoutes.driverHome, reason: route);
-        expect(_go(AuthStatus.authenticated, UserRole.admin, route), AppRoutes.adminHome, reason: route);
-        expect(_go(AuthStatus.unauthenticated, null, route), AppRoutes.login, reason: route);
+        expect(_go(AuthStatus.authenticated, UserRole.customer, route), isNull,
+            reason: route);
+        expect(_go(AuthStatus.authenticated, UserRole.driver, route),
+            AppRoutes.driverHome,
+            reason: route);
+        expect(_go(AuthStatus.authenticated, UserRole.admin, route),
+            AppRoutes.adminHome,
+            reason: route);
+        expect(_go(AuthStatus.unauthenticated, null, route), AppRoutes.login,
+            reason: route);
       }
     });
 
@@ -347,7 +358,8 @@ void main() {
         AppRoutes.customerHome,
       );
       expect(
-        _go(AuthStatus.authenticated, UserRole.driver, AppRoutes.settingsGarage),
+        _go(AuthStatus.authenticated, UserRole.driver,
+            AppRoutes.settingsGarage),
         AppRoutes.driverHome,
       );
     });
@@ -365,7 +377,8 @@ void main() {
         isNull,
       );
       expect(
-        _go(AuthStatus.authenticated, UserRole.driver, AppRoutes.driverEarnings),
+        _go(AuthStatus.authenticated, UserRole.driver,
+            AppRoutes.driverEarnings),
         isNull,
       );
       expect(
@@ -377,6 +390,31 @@ void main() {
         _go(AuthStatus.authenticated, UserRole.driver, AppRoutes.adminDrivers),
         AppRoutes.driverHome,
       );
+    });
+
+    test('payments, invoices, addresses and offers are for customers only', () {
+      for (final path in [
+        AppRoutes.paymentHistory,
+        AppRoutes.invoices,
+        AppRoutes.addresses,
+        AppRoutes.offers,
+      ]) {
+        expect(_go(AuthStatus.authenticated, UserRole.customer, path), isNull,
+            reason: path);
+        expect(_go(AuthStatus.authenticated, UserRole.driver, path),
+            AppRoutes.driverHome,
+            reason: path);
+        expect(_go(AuthStatus.authenticated, UserRole.admin, path),
+            AppRoutes.adminHome,
+            reason: path);
+      }
+    });
+
+    test('the profile hub and FAQs stay open to every role', () {
+      for (final role in [UserRole.customer, UserRole.driver, UserRole.admin]) {
+        expect(_go(AuthStatus.authenticated, role, AppRoutes.profile), isNull);
+        expect(_go(AuthStatus.authenticated, role, AppRoutes.faqs), isNull);
+      }
     });
   });
 }

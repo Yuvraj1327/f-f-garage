@@ -48,10 +48,10 @@ List<NavItem> navItemsFor(UserRole role) {
       return const [
         NavItem(NavTab.home, 'Home', Icons.home_outlined, Icons.home,
             AppRoutes.customerHome),
-        NavItem(NavTab.services, 'Services', Icons.build_circle_outlined,
-            Icons.build_circle, AppRoutes.browseServices),
-        NavItem(NavTab.bookings, 'My Bookings', Icons.receipt_long_outlined,
-            Icons.receipt_long, AppRoutes.bookings),
+        NavItem(NavTab.services, 'Services', Icons.grid_view_outlined,
+            Icons.build_rounded, AppRoutes.browseServices),
+        NavItem(NavTab.bookings, 'Bookings', Icons.event_note_outlined,
+            Icons.event_note, AppRoutes.bookings),
         NavItem(NavTab.garage, 'My Garage', Icons.two_wheeler_outlined,
             Icons.two_wheeler, AppRoutes.vehicles),
         NavItem(NavTab.profile, 'Profile', Icons.person_outline, Icons.person,
@@ -97,7 +97,10 @@ class AppBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final selected = items.indexWhere((i) => i.tab == current);
-    return NavigationBar(
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final bar = NavigationBar(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
       selectedIndex: selected < 0 ? 0 : selected,
       onDestinationSelected: (index) {
         final item = items[index];
@@ -114,6 +117,28 @@ class AppBottomNav extends StatelessWidget {
             label: item.label,
           ),
       ],
+    );
+    // A white sheet with rounded top corners and a soft upward shadow, as in
+    // the reference; the selected tab sits in a pale-blue pill.
+    return DecoratedBox(
+      key: const ValueKey('app-bottom-nav'),
+      decoration: BoxDecoration(
+        color: dark ? Theme.of(context).colorScheme.surfaceContainerLow : Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: dark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x1A1D4ED8),
+                  blurRadius: 18,
+                  offset: Offset(0, -4),
+                ),
+              ],
+      ),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        child: bar,
+      ),
     );
   }
 }
