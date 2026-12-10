@@ -106,7 +106,8 @@ class SavedAddress {
   final bool isDefault;
 
   /// "12 MG Road, Bhopal 462001" for a single line.
-  String get oneLine => [
+  String get oneLine =>
+      [
         addressLine,
         if (landmark != null && landmark!.isNotEmpty) landmark!,
         city,

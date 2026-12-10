@@ -115,7 +115,7 @@ void main() {
       await tapKey(tester, 'side-banners');
       expect(find.byKey(const ValueKey('new-banner')), findsOneWidget);
       await tapKey(tester, 'side-dashboard');
-      expect(find.text('Quick actions'), findsOneWidget);
+      expect(find.text('Quick Actions'), findsOneWidget);
     });
 
     testWidgets('the current section is marked selected', (tester) async {
@@ -147,7 +147,9 @@ void main() {
       for (final key in _entries.keys) {
         expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
       }
-      expect(find.text('F&F Garage'), findsOneWidget);
+      expect(
+          find.descendant(of: find.byType(Drawer), matching: find.text('F&F Garage')),
+          findsOneWidget);
     });
 
     testWidgets('the drawer groups the entries as specified', (tester) async {
@@ -200,7 +202,7 @@ void main() {
       // Back returns to the admin screen it came from.
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('Quick actions'), findsOneWidget);
+      expect(find.text('Quick Actions'), findsOneWidget);
     });
 
     testWidgets('choosing an entry closes the drawer and opens the screen',
@@ -290,7 +292,7 @@ void main() {
       goTo(tester, AppRoutes.adminHome);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('side-dashboard')), findsNothing);
-      expect(find.text('Quick actions'), findsNothing);
+      expect(find.text('Quick Actions'), findsNothing);
     });
   });
 }

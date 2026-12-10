@@ -53,7 +53,7 @@ ff-garage/
 
 | Table | Purpose |
 |---|---|
-| `profiles` | One row per auth user: `role` (customer/driver/admin), name, phone, `driver_login_id`, `is_active` |
+| `profiles` | One row per auth user: `role` (customer/driver/admin), name, phone, `driver_login_id`, `is_active`, `avatar_url` (profile photo link, see *Profile photos*) |
 | `services` | What is offered, per vehicle type (bike/scooter) |
 | `service_packages` | Priced packages inside a service, with inclusions |
 | `extra_charges` | Spare-part / engine-oil / other charges, per service or per package |
@@ -124,7 +124,9 @@ FastAPI: verify JWT locally -> load profile + role from `profiles` -> allow / de
 | Endpoint | Who |
 |---|---|
 | `GET /api/v1/profiles/me` | any active user |
-| `PATCH /api/v1/profiles/me` (name, phone) | customer |
+| `PATCH /api/v1/profiles/me` (name, phone) | customer, admin |
+| `POST /api/v1/profiles/me/photo` (raw JPG/PNG/WebP body, up to 5 MB) | customer, admin |
+| `DELETE /api/v1/profiles/me/photo` | customer, admin |
 | `GET/POST /api/v1/admin/drivers` | admin |
 | `GET/PATCH /api/v1/admin/drivers/{id}` (name, phone, `is_active`) | admin |
 | `POST /api/v1/admin/drivers/{id}/password` | admin |
@@ -554,7 +556,7 @@ The Phase 8 `url_launcher` query entries (above, in "UI polish and support") are
 
 Service areas, Availability and Garage details stay on the Admin Dashboard. There are no Customers or Reports screens and no backend for them, so none were added. **Earnings** shows real work counts only: driver pay is not recorded anywhere, so no amounts are shown.
 
-**Settings** (`/settings`, every role): profile summary, Edit profile (customers change name and mobile; drivers and admins see theirs read-only, as before; no screen or API can change a role), Change password, theme, Help & Support, About App, Privacy Policy and Logout. Customers also get two notification switches (unread badge, keep updates live). They are stored on the phone only; the app sends no push messages.
+**Settings** (`/settings`, every role): profile summary with the profile photo, name, email, mobile and role, Edit profile (customers and admins change name and mobile, drivers see theirs read-only; no screen or API can change a role), Change password, theme, Help & Support, About App, Privacy Policy, Terms & Conditions and Logout. Customers and admins also get two notification switches (unread badge, keep updates live; the admin bell honours the badge switch too). They are stored on the phone only; the app sends no push messages.
 
 - **Change password** re-checks the current password with Supabase Auth, then sets the new one (drivers are checked against their driver-ID sign-in). A Google-only account has no app password.
 - **Garage details** (admin only, `/settings/garage`): name, phone, WhatsApp, email, address and opening hours, saved by `PUT /admin/garage-settings` into the single-row `garage_settings` table (migration `20261026100000_garage_settings.sql`; only the backend's service role can touch it). Until an admin saves, the server's `GARAGE_*` values are used. Help & Support and About show whatever is saved, so no app release is needed. The route is admin-only in the app and on the backend.
@@ -562,6 +564,18 @@ Service areas, Availability and Garage details stay on the Admin Dashboard. Ther
 - The **Privacy Policy** page is a plain-language summary; replace it with your legal text.
 
 **Themes.** Light (default: white pages, royal-blue buttons, navy text), Dark (black page, dark-grey cards, white text, blue buttons) and System default. One `ThemeController` (`core/preferences/app_preferences.dart`) feeds `MaterialApp.themeMode`; both `ThemeData` objects come from `app/theme/app_theme.dart`. The choice is saved with `shared_preferences`, so it survives restarts, logout and the next sign-in. Status badges and the logo (which sits on a white plate) adapt to the theme.
+
+## Profile photos
+
+Customers and admins can add, change, view and remove their own profile photo (Camera or Gallery) from Settings, the customer Profile page and the Admin Profile page. The photo also shows in the admin top bar. Drivers are managed by the garage and have no photo controls.
+
+- **Run the migration** `supabase/migrations/20261211100000_profile_photos.sql`. It adds `profiles.avatar_url` (must be an `https` link, max 500 characters) and the public-read `profile-photos` Storage bucket (5 MB, JPG/PNG/WebP).
+- **Flow:** the app sends the picture to `POST /api/v1/profiles/me/photo` (raw body, the same way service pictures are uploaded). The backend checks the bytes are really a JPG, PNG or WebP of an allowed size, stores it as `profile-photos/<user id>/<random>.<ext>`, saves the link on that user's `profiles` row and deletes the previous file. `DELETE` clears the link and the file. The user is always the one in the access token: there is no way to name another user or to supply a link (`PATCH /profiles/me` still rejects unknown fields such as `avatar_url`).
+- **RLS and storage security:**
+  - `avatar_url` is outside the column-level `UPDATE` grant (still only `full_name`, `phone`), and the privileged-column trigger rejects it as well, so a signed-in user calling Supabase's REST API directly can neither change their own photo link nor anyone else's, and cannot point it at an arbitrary address. A customer can still only update their own row, and an admin has no direct write access either.
+  - The bucket has **no insert, update or delete policy** for API roles: only the backend (service role) writes or removes files. Signed-in users may list objects in their own folder (admins: all). File names are 128-bit random and the bucket is public-read so the app can show the picture from its link; the picture is a profile avatar, not private data.
+  - Tests: `supabase/tests/13_profile_photos_test.sql` (RLS, trigger, link format) and `backend/tests/test_profile_photo_api.py` (roles, validation, isolation between users, cleanup of files). The access-matrix test lists the new routes.
+- **Phone permissions:** iOS asks for camera and photo access using the descriptions in `Info.plist`; on Android the system camera and photo picker are used, so no extra permission is needed. A refusal shows a message telling the person to check the permission.
 
 ## Service flow: advance, extras, final bill
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../core/preferences/app_preferences.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/paged_list.dart';
@@ -196,11 +197,14 @@ class AdminNotificationBell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final unread = ref.watch(adminUnreadCountProvider).valueOrNull ?? 0;
+    // Settings > Notifications > "Unread badge" applies here too.
+    final showBadge =
+        ref.watch(notificationPrefsProvider.select((p) => p.showBadge));
     return IconButton(
       key: const ValueKey('admin-notifications-bell'),
       tooltip: unread > 0 ? 'Notifications ($unread unread)' : 'Notifications',
       icon: Badge(
-        isLabelVisible: unread > 0,
+        isLabelVisible: showBadge && unread > 0,
         label: Text(unread > 99 ? '99+' : '$unread'),
         child: const Icon(Icons.notifications_outlined),
       ),

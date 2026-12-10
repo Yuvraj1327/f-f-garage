@@ -73,8 +73,8 @@ final catalogRepositoryProvider = Provider<CatalogRepository>(
 );
 
 final serviceAreaRepositoryProvider = Provider<ServiceAreaRepository>(
-  (ref) =>
-      ServiceAreaRepository(ServiceAreaApiService(ref.watch(apiClientProvider))),
+  (ref) => ServiceAreaRepository(
+      ServiceAreaApiService(ref.watch(apiClientProvider))),
 );
 
 final availabilityRepositoryProvider = Provider<AvailabilityRepository>(

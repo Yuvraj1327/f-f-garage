@@ -79,7 +79,8 @@ class CheckoutOptions {
     this.prefillEmail,
   });
 
-  factory CheckoutOptions.fromJson(Map<String, dynamic> json) => CheckoutOptions(
+  factory CheckoutOptions.fromJson(Map<String, dynamic> json) =>
+      CheckoutOptions(
         keyId: JsonReader.string(json, 'key_id'),
         orderId: JsonReader.string(json, 'order_id'),
         amountPaise: JsonReader.integer(json, 'amount_paise'),
@@ -150,8 +151,8 @@ class PaymentResult {
 
   factory PaymentResult.fromJson(Map<String, dynamic> json) => PaymentResult(
         payment: Payment.fromJson(_object(json, 'payment')),
-        bookingStatus:
-            BookingStatus.fromApiValue(JsonReader.string(json, 'booking_status')),
+        bookingStatus: BookingStatus.fromApiValue(
+            JsonReader.string(json, 'booking_status')),
         outcome: JsonReader.string(json, 'outcome'),
         paid: JsonReader.boolean(json, 'paid'),
       );

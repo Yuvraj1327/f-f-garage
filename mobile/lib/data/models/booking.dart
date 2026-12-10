@@ -475,15 +475,16 @@ class BookingQuote {
     var paise = (packagePrice * 100).round();
     for (final charge in charges) {
       final amount = charge.amount;
-      if (chosenIds.contains(charge.id) && charge.selectable && amount != null) {
+      if (chosenIds.contains(charge.id) &&
+          charge.selectable &&
+          amount != null) {
         paise += (amount * 100).round();
       }
     }
     return paise / 100;
   }
 
-  double extrasFor(Set<String> chosenIds) =>
-      totalFor(chosenIds) - packagePrice;
+  double extrasFor(Set<String> chosenIds) => totalFor(chosenIds) - packagePrice;
 }
 
 /// Everything the server needs to create a booking. Note what is NOT here: no

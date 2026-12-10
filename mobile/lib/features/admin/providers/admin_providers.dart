@@ -16,8 +16,8 @@ import '../../catalog/providers/catalog_providers.dart';
 import '../../notifications/providers/notification_providers.dart';
 
 /// Every service, including inactive ones, for the admin lists.
-final adminServicesProvider = FutureProvider.autoDispose
-    .family<List<GarageService>, VehicleType?>(
+final adminServicesProvider =
+    FutureProvider.autoDispose.family<List<GarageService>, VehicleType?>(
   (ref, type) =>
       ref.watch(catalogRepositoryProvider).adminList(vehicleType: type),
 );
@@ -103,9 +103,29 @@ void refreshAdminDrivers(WidgetRef ref) {
 }
 
 /// Bookings per status, revenue and active drivers, worked out by the server.
-final adminDashboardProvider = FutureProvider.autoDispose<AdminDashboard>((ref) {
+final adminDashboardProvider =
+    FutureProvider.autoDispose<AdminDashboard>((ref) {
   ref.watch(adminBookingsRefreshProvider);
   return ref.watch(dashboardRepositoryProvider).load();
+});
+
+/// How many days the dashboard's revenue sparkline covers (today included).
+const int dashboardTrendDays = 7;
+
+/// Net revenue per day over the last [dashboardTrendDays] days, oldest first,
+/// for the small chart on the Total Revenue card. It is decoration: when the
+/// request fails the card simply shows no chart.
+final adminRevenueTrendProvider =
+    FutureProvider.autoDispose<List<RevenuePoint>>((ref) async {
+  ref.watch(adminBookingsRefreshProvider);
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final report = await ref.watch(adminManagementRepositoryProvider).revenue(
+        from: today.subtract(const Duration(days: dashboardTrendDays - 1)),
+        to: today,
+        group: RevenueGroup.day,
+      );
+  return report.points;
 });
 
 /// How many recent bookings the dashboard lists.

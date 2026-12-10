@@ -57,7 +57,7 @@ from app.services.extra_request_service import ExtraRequestService
 from app.services.garage_settings_service import GarageSettingsService
 from app.services.geocoding_gateway import GeocodingGateway, GoogleGeocodingGateway
 from app.services.health_service import HealthService
-from app.services.image_storage import ImageStorage, SupabaseImageStorage
+from app.services.image_storage import PROFILE_BUCKET, ImageStorage, SupabaseImageStorage
 from app.services.maps_service import MapsService, RateLimiter
 from app.services.notification_service import NotificationService
 from app.services.payment_gateway import PaymentGateway, RazorpayGateway
@@ -104,8 +104,23 @@ def get_auth_admin_gateway(settings: SettingsDep) -> AuthAdminGateway:
 AuthAdminGatewayDep = Annotated[AuthAdminGateway, Depends(get_auth_admin_gateway)]
 
 
-def get_profile_service(profiles: ProfileRepositoryDep) -> ProfileService:
-    return ProfileService(profiles)
+def get_profile_photo_storage(settings: SettingsDep) -> ImageStorage | None:
+    """Profile pictures live in their own Supabase Storage bucket; None while Supabase is
+    not configured."""
+    if not settings.supabase_configured:
+        return None
+    return SupabaseImageStorage(
+        get_supabase_admin_client(settings), settings.supabase_url, bucket=PROFILE_BUCKET
+    )
+
+
+ProfilePhotoStorageDep = Annotated[ImageStorage | None, Depends(get_profile_photo_storage)]
+
+
+def get_profile_service(
+    profiles: ProfileRepositoryDep, photos: ProfilePhotoStorageDep
+) -> ProfileService:
+    return ProfileService(profiles, photos)
 
 
 ProfileServiceDep = Annotated[ProfileService, Depends(get_profile_service)]

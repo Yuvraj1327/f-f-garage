@@ -18,8 +18,8 @@ class ExtraCharge {
         id: JsonReader.string(json, 'id'),
         serviceId: JsonReader.string(json, 'service_id'),
         packageId: JsonReader.optionalString(json, 'package_id'),
-        chargeType:
-            ExtraChargeType.fromApiValue(JsonReader.string(json, 'charge_type')),
+        chargeType: ExtraChargeType.fromApiValue(
+            JsonReader.string(json, 'charge_type')),
         name: JsonReader.string(json, 'name'),
         description: JsonReader.optionalString(json, 'description'),
         amount: JsonReader.optionalMoney(json, 'amount'),
@@ -155,6 +155,7 @@ class ServicePackage {
     if (days % 30 == 0 && days >= 60) return '${days ~/ 30} months';
     return days == 1 ? '1 day' : '$days days';
   }
+
   final int displayOrder;
   final bool isActive;
 
@@ -300,7 +301,6 @@ class GarageService {
       ];
 }
 
-
 /// A category of services, managed by the admin. Each one belongs to a tab of
 /// the customer's service screen.
 class ServiceCategory {
@@ -314,7 +314,8 @@ class ServiceCategory {
     this.systemKey,
   });
 
-  factory ServiceCategory.fromJson(Map<String, dynamic> json) => ServiceCategory(
+  factory ServiceCategory.fromJson(Map<String, dynamic> json) =>
+      ServiceCategory(
         id: JsonReader.string(json, 'id'),
         name: JsonReader.string(json, 'name'),
         tab: CatalogTab.fromApiValue(JsonReader.string(json, 'tab')),

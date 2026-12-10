@@ -4,6 +4,7 @@
 abstract final class ApiEndpoints {
   static const String health = '/health';
   static const String myProfile = '/profiles/me';
+  static const String myProfilePhoto = '/profiles/me/photo';
 
   // Customer-facing catalogue
   static const String catalogServices = '/catalog/services';
@@ -89,8 +90,7 @@ abstract final class ApiEndpoints {
   // Driver: own bookings
   static const String driverBookings = '/driver/bookings';
   static String driverBooking(String id) => '/driver/bookings/$id';
-  static String driverBookingStatus(String id) =>
-      '/driver/bookings/$id/status';
+  static String driverBookingStatus(String id) => '/driver/bookings/$id/status';
 
   // Customer: in-app notifications
   static const String notifications = '/notifications';
@@ -135,8 +135,7 @@ abstract final class ApiEndpoints {
   static const String adminRevenue = '/admin/analytics/revenue';
   static const String adminRefunds = '/admin/refunds';
   static String adminReport(String kind) => '/admin/reports/$kind';
-  static String adminReportExport(String kind) =>
-      '/admin/reports/$kind/export';
+  static String adminReportExport(String kind) => '/admin/reports/$kind/export';
   static const String adminNotifications = '/admin/notifications';
   static const String adminNotificationsUnreadCount =
       '/admin/notifications/unread-count';

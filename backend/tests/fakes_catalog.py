@@ -327,11 +327,13 @@ class FakeAvailabilityRepository:
 
 
 class FakeImageStorage:
-    """Keeps uploaded pictures in memory under https://storage.test/..."""
+    """Keeps uploaded pictures in memory under https://storage.test/<bucket>/..."""
 
     PREFIX = "https://storage.test/service-images/"
 
-    def __init__(self) -> None:
+    def __init__(self, bucket: str | None = None) -> None:
+        if bucket is not None:
+            self.PREFIX = f"https://storage.test/{bucket}/"
         self.files: dict[str, bytes] = {}
         self.deleted: list[str] = []
         self.fail = False
@@ -340,11 +342,14 @@ class FakeImageStorage:
         return url.startswith(self.PREFIX)
 
     def upload(self, kind, data, content_type, extension):
+        return self.upload_in(kind, data, content_type, extension)
+
+    def upload_in(self, folder, data, content_type, extension):
         if self.fail:
             from app.core.errors import ServiceUnavailableError
 
             raise ServiceUnavailableError("Could not save the picture right now")
-        url = f"{self.PREFIX}{kind}/{uuid.uuid4().hex}.{extension}"
+        url = f"{self.PREFIX}{folder}/{uuid.uuid4().hex}.{extension}"
         self.files[url] = data
         return url
 

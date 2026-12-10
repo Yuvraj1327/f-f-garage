@@ -25,7 +25,8 @@ class BookingApiService {
     String id,
     Map<String, dynamic> changes,
   ) async =>
-      asJsonObject(await _client.patch(ApiEndpoints.booking(id), data: changes));
+      asJsonObject(
+          await _client.patch(ApiEndpoints.booking(id), data: changes));
 
   Future<Map<String, dynamic>> cancel(
     String id,

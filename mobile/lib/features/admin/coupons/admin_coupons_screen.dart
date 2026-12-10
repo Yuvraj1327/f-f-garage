@@ -25,7 +25,8 @@ class AdminCouponsScreen extends ConsumerWidget {
     if (saved == true) ref.invalidate(adminCouponsProvider);
   }
 
-  Future<void> _toggle(BuildContext context, WidgetRef ref, Coupon coupon) async {
+  Future<void> _toggle(
+      BuildContext context, WidgetRef ref, Coupon coupon) async {
     try {
       await ref
           .read(billingRepositoryProvider)
@@ -140,9 +141,8 @@ class _CouponDialogState extends ConsumerState<_CouponDialog> {
             discountValue: _number(_value)!,
             maxDiscount: _type == 'percent' ? _number(_max) : null,
             minOrderAmount: _number(_min) ?? 0,
-            endsAt: days == null
-                ? null
-                : DateTime.now().add(Duration(days: days)),
+            endsAt:
+                days == null ? null : DateTime.now().add(Duration(days: days)),
             usageLimit: int.tryParse(_limit.text.trim()),
           );
       if (mounted) Navigator.of(context).pop(true);
@@ -170,7 +170,8 @@ class _CouponDialogState extends ConsumerState<_CouponDialog> {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
                     _error!,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.error),
                   ),
                 ),
               TextFormField(
@@ -198,7 +199,8 @@ class _CouponDialogState extends ConsumerState<_CouponDialog> {
               TextFormField(
                 key: const ValueKey('coupon-value'),
                 controller: _value,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 validator: (v) {
                   final value = double.tryParse((v ?? '').trim());
                   if (value == null || value <= 0) return 'Enter a value';
@@ -212,7 +214,8 @@ class _CouponDialogState extends ConsumerState<_CouponDialog> {
               if (_type == 'percent')
                 TextFormField(
                   controller: _max,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                   decoration: const InputDecoration(
                     labelText: 'Maximum discount (optional)',
                     prefixText: '₹ ',
@@ -220,7 +223,8 @@ class _CouponDialogState extends ConsumerState<_CouponDialog> {
                 ),
               TextFormField(
                 controller: _min,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 decoration: const InputDecoration(
                   labelText: 'Minimum order (optional)',
                   prefixText: '₹ ',

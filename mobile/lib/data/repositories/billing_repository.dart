@@ -99,7 +99,8 @@ class BillingRepository {
           'discount_value': discountValue.toStringAsFixed(2),
           if (description != null && description.trim().isNotEmpty)
             'description': description.trim(),
-          if (maxDiscount != null) 'max_discount': maxDiscount.toStringAsFixed(2),
+          if (maxDiscount != null)
+            'max_discount': maxDiscount.toStringAsFixed(2),
           'min_order_amount': minOrderAmount.toStringAsFixed(2),
           if (endsAt != null) 'ends_at': endsAt.toUtc().toIso8601String(),
           if (usageLimit != null) 'usage_limit': usageLimit,
@@ -151,7 +152,8 @@ class BillingRepository {
     }
   }
 
-  T _parse<T>(Map<String, dynamic> json, T Function(Map<String, dynamic>) parse) {
+  T _parse<T>(
+      Map<String, dynamic> json, T Function(Map<String, dynamic>) parse) {
     try {
       return parse(json);
     } on FormatException {

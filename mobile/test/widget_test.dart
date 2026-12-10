@@ -76,7 +76,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Quick actions'), findsOneWidget);
+    expect(find.text('Welcome back,'), findsOneWidget);
     expect(find.byKey(const ValueKey('side-dashboard')), findsOneWidget);
   });
 

@@ -26,9 +26,11 @@ class DriverWorkRepository {
   /// Moves the booking to its next step. The server decides whether that step is
   /// allowed; a repeat of the current step is accepted and changes nothing.
   Future<DriverJob> updateStatus(String id, BookingStatus status) async =>
-      _parse(await _service.updateStatus(id, status.apiValue), DriverJob.fromJson);
+      _parse(
+          await _service.updateStatus(id, status.apiValue), DriverJob.fromJson);
 
-  T _parse<T>(Map<String, dynamic> json, T Function(Map<String, dynamic>) parse) {
+  T _parse<T>(
+      Map<String, dynamic> json, T Function(Map<String, dynamic>) parse) {
     try {
       return parse(json);
     } on FormatException {

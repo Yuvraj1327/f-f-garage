@@ -133,7 +133,8 @@ class CatalogRepository {
 
   /// [ids] is every category, in the order they should appear.
   Future<List<ServiceCategory>> reorderCategories(List<String> ids) async =>
-      _parseAll(await _service.reorderCategories(ids), ServiceCategory.fromJson);
+      _parseAll(
+          await _service.reorderCategories(ids), ServiceCategory.fromJson);
 
   /// Uploads a picture and returns its link, to save on the service.
   Future<String> uploadImage(
@@ -200,7 +201,8 @@ class CatalogRepository {
     String id,
     Map<String, dynamic> changes,
   ) async =>
-      _parse(await _service.updatePackage(id, changes), ServicePackage.fromJson);
+      _parse(
+          await _service.updatePackage(id, changes), ServicePackage.fromJson);
 
   Future<ExtraCharge> createCharge(
     String serviceId, {
@@ -230,7 +232,8 @@ class CatalogRepository {
 
   Future<void> deleteCharge(String id) => _service.deleteCharge(id);
 
-  T _parse<T>(Map<String, dynamic> json, T Function(Map<String, dynamic>) parse) {
+  T _parse<T>(
+      Map<String, dynamic> json, T Function(Map<String, dynamic>) parse) {
     try {
       return parse(json);
     } on FormatException {

@@ -40,35 +40,40 @@ class CatalogApiService {
     String id,
     Map<String, dynamic> body,
   ) async =>
-      asJsonObject(await _client.patch(ApiEndpoints.adminService(id), data: body));
+      asJsonObject(
+          await _client.patch(ApiEndpoints.adminService(id), data: body));
 
   Future<Map<String, dynamic>> createPackage(
     String serviceId,
     Map<String, dynamic> body,
   ) async =>
       asJsonObject(
-        await _client.post(ApiEndpoints.adminServicePackages(serviceId), data: body),
+        await _client.post(ApiEndpoints.adminServicePackages(serviceId),
+            data: body),
       );
 
   Future<Map<String, dynamic>> updatePackage(
     String id,
     Map<String, dynamic> body,
   ) async =>
-      asJsonObject(await _client.patch(ApiEndpoints.adminPackage(id), data: body));
+      asJsonObject(
+          await _client.patch(ApiEndpoints.adminPackage(id), data: body));
 
   Future<Map<String, dynamic>> createCharge(
     String serviceId,
     Map<String, dynamic> body,
   ) async =>
       asJsonObject(
-        await _client.post(ApiEndpoints.adminServiceCharges(serviceId), data: body),
+        await _client.post(ApiEndpoints.adminServiceCharges(serviceId),
+            data: body),
       );
 
   Future<Map<String, dynamic>> updateCharge(
     String id,
     Map<String, dynamic> body,
   ) async =>
-      asJsonObject(await _client.patch(ApiEndpoints.adminCharge(id), data: body));
+      asJsonObject(
+          await _client.patch(ApiEndpoints.adminCharge(id), data: body));
 
   Future<void> deleteCharge(String id) async {
     await _client.delete(ApiEndpoints.adminCharge(id));
@@ -87,8 +92,10 @@ class CatalogApiService {
   Future<List<Map<String, dynamic>>> adminCategories() async =>
       asJsonObjectList(await _client.get(ApiEndpoints.adminCategories));
 
-  Future<Map<String, dynamic>> createCategory(Map<String, dynamic> body) async =>
-      asJsonObject(await _client.post(ApiEndpoints.adminCategories, data: body));
+  Future<Map<String, dynamic>> createCategory(
+          Map<String, dynamic> body) async =>
+      asJsonObject(
+          await _client.post(ApiEndpoints.adminCategories, data: body));
 
   Future<Map<String, dynamic>> updateCategory(
     String id,
@@ -98,7 +105,8 @@ class CatalogApiService {
         await _client.patch(ApiEndpoints.adminCategory(id), data: body),
       );
 
-  Future<List<Map<String, dynamic>>> reorderCategories(List<String> ids) async =>
+  Future<List<Map<String, dynamic>>> reorderCategories(
+          List<String> ids) async =>
       asJsonObjectList(
         await _client.put(ApiEndpoints.adminCategoryOrder, data: {'ids': ids}),
       );

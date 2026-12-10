@@ -220,7 +220,8 @@ class _CategoryDialogState extends State<_CategoryDialog> {
           onPressed: () {
             if (!_formKey.currentState!.validate()) return;
             Navigator.of(context).pop(
-              _CategoryEdit(_name.text.trim().replaceAll(RegExp(r'\s+'), ' '), _tab),
+              _CategoryEdit(
+                  _name.text.trim().replaceAll(RegExp(r'\s+'), ' '), _tab),
             );
           },
           child: const Text('Save'),

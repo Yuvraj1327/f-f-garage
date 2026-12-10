@@ -39,7 +39,8 @@ class AdminServiceDetailScreen extends ConsumerWidget {
           value: value,
           onRetry: () => ref.invalidate(adminServiceProvider(serviceId)),
           builder: (service) => RefreshIndicator(
-            onRefresh: () => ref.refresh(adminServiceProvider(serviceId).future),
+            onRefresh: () =>
+                ref.refresh(adminServiceProvider(serviceId).future),
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -213,7 +214,8 @@ class _PackageCard extends ConsumerWidget {
               ],
             ),
             if (duration != null)
-              Text('About ${formatDuration(duration)}', style: textTheme.bodySmall),
+              Text('About ${formatDuration(duration)}',
+                  style: textTheme.bodySmall),
             if (package.inclusions.isNotEmpty) ...[
               const SizedBox(height: 8),
               Wrap(
@@ -230,7 +232,8 @@ class _PackageCard extends ConsumerWidget {
             ],
             if (package.extraCharges.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text('Extra charges for this package', style: textTheme.labelMedium),
+              Text('Extra charges for this package',
+                  style: textTheme.labelMedium),
               for (final charge in package.extraCharges)
                 _ChargeTile(serviceId: service.id, charge: charge, dense: true),
             ],

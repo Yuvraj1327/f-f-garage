@@ -54,8 +54,7 @@ enum ExtraChargeType implements ApiEnum {
   @override
   final String apiValue;
 
-  static ExtraChargeType fromApiValue(String raw) =>
-      parseApiEnum(values, raw);
+  static ExtraChargeType fromApiValue(String raw) => parseApiEnum(values, raw);
 }
 
 /// The four tabs of the customer's service screen.
@@ -76,7 +75,8 @@ enum CatalogTab implements ApiEnum {
 
 /// Whether spare parts are in the price.
 enum PartsPolicy implements ApiEnum {
-  serviceOnly('service_only', 'Labour only. Parts are extra and need your approval.'),
+  serviceOnly(
+      'service_only', 'Labour only. Parts are extra and need your approval.'),
   partsIncluded('parts_included', 'Parts included in the price.'),
   partsExtra('parts_extra', 'Parts are charged extra, after your approval.');
 

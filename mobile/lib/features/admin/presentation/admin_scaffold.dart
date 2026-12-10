@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../auth/presentation/sign_out.dart';
+import '../../../core/widgets/user_avatar.dart';
 import '../../auth/providers/auth_controller.dart';
 import '../notifications/admin_notifications_screen.dart';
 import 'admin_navigation.dart';
@@ -46,10 +47,15 @@ class AdminScaffold extends ConsumerWidget {
   final Widget? floatingActionButton;
   final PreferredSizeWidget? bottom;
 
-  PreferredSizeWidget _bar(Widget leading) => AppBar(
+  /// [brand]: on the phone's dashboard the bar names the app ("F&F Garage",
+  /// "Admin Panel") instead of the page.
+  PreferredSizeWidget _bar(Widget leading, {bool brand = false}) => AppBar(
         automaticallyImplyLeading: false,
         leading: leading,
-        title: Text(title ?? section.label),
+        centerTitle: false,
+        title: brand && title == null && section == AdminSection.dashboard
+            ? const _BrandTitle()
+            : Text(title ?? section.label),
         bottom: bottom,
         actions: [
           ...?actions,
@@ -93,6 +99,7 @@ class AdminScaffold extends ConsumerWidget {
                   onPressed: () => Scaffold.of(context).openDrawer(),
                 ),
               ),
+              brand: true,
             ),
             drawer: Drawer(
               shape: const RoundedRectangleBorder(
@@ -159,6 +166,25 @@ class AdminScaffold extends ConsumerWidget {
   }
 }
 
+/// The app's name over its role, in the phone's top bar.
+class _BrandTitle extends StatelessWidget {
+  const _BrandTitle();
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('F&F Garage',
+            style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        Text('Admin Panel', style: textTheme.bodySmall),
+      ],
+    );
+  }
+}
+
 /// The grouped navigation list. Collapsed it shows icons only (with tooltips).
 class AdminSidebar extends ConsumerWidget {
   const AdminSidebar({
@@ -193,22 +219,29 @@ class AdminSidebar extends ConsumerWidget {
           onTap: () => _open(context, s),
         );
     final nav = ListView(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.only(top: 4, bottom: 16),
       children: [
-        for (final (label, sections) in adminNavGroups) ...[
+        for (final (index, (label, sections)) in adminNavGroups.indexed) ...[
           if (collapsed)
             const SizedBox(height: 8)
-          else
+          else ...[
+            if (index > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                child: Divider(height: 1, color: scheme.outlineVariant),
+              ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 16, 4),
+              padding: const EdgeInsets.fromLTRB(22, 14, 16, 6),
               child: Text(
                 label.toUpperCase(),
-                style: textTheme.labelSmall?.copyWith(
+                style: textTheme.labelMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
-                  letterSpacing: 0.8,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1,
                 ),
               ),
             ),
+          ],
           for (final s in sections) item(s),
         ],
       ],
@@ -219,7 +252,7 @@ class AdminSidebar extends ConsumerWidget {
         width: collapsed ? 72 : 264,
         child: Column(
           children: [
-            _SidebarHeader(collapsed: collapsed),
+            _SidebarHeader(collapsed: collapsed, inDrawer: inDrawer),
             Expanded(child: nav),
           ],
         ),
@@ -228,48 +261,91 @@ class AdminSidebar extends ConsumerWidget {
   }
 }
 
+const _headerGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFF0A3A8C), Color(0xFF1D5BD8), Color(0xFF3B82F6)],
+);
+
+/// The blue banner at the top of the sidebar: logo, "F&F Garage" and "Admin
+/// Panel". The list below rises into it with one rounded corner.
 class _SidebarHeader extends StatelessWidget {
-  const _SidebarHeader({required this.collapsed});
+  const _SidebarHeader({required this.collapsed, required this.inDrawer});
 
   final bool collapsed;
+  final bool inDrawer;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final mark = Container(
-      width: 40,
-      height: 40,
+      width: collapsed ? 40 : 52,
+      height: collapsed ? 40 : 52,
       decoration: BoxDecoration(
-        color: scheme.primary,
-        borderRadius: BorderRadius.circular(12),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(collapsed ? 12 : 16),
       ),
-      child: Icon(Icons.two_wheeler, color: scheme.onPrimary),
+      child: Icon(Icons.two_wheeler,
+          size: collapsed ? 24 : 30, color: scheme.primary),
     );
-    return Container(
-      height: 64,
-      padding: EdgeInsets.symmetric(horizontal: collapsed ? 16 : 20),
-      alignment: Alignment.centerLeft,
-      child: Row(
-        children: [
-          mark,
-          if (!collapsed) ...[
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('F&F Garage',
-                      style: textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w800)),
-                  Text('Admin', style: textTheme.bodySmall),
-                ],
+    if (collapsed) {
+      return Container(
+        height: 64,
+        decoration: const BoxDecoration(gradient: _headerGradient),
+        alignment: Alignment.center,
+        child: mark,
+      );
+    }
+    const overlap = 24.0;
+    return Stack(
+      children: [
+        Container(
+          height: 92 + overlap,
+          width: double.infinity,
+          decoration: const BoxDecoration(gradient: _headerGradient),
+          padding: const EdgeInsets.fromLTRB(20, 20, 16, overlap),
+          child: Row(
+            children: [
+              mark,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'F&F Garage',
+                      style: textTheme.titleLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      'Admin Panel',
+                      style: textTheme.bodyMedium?.copyWith(
+                          color: Colors.white.withValues(alpha: 0.9)),
+                    ),
+                  ],
+                ),
               ),
+            ],
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Container(
+            height: overlap,
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              borderRadius:
+                  const BorderRadius.only(topRight: Radius.circular(overlap)),
             ),
-          ],
-        ],
-      ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -295,43 +371,51 @@ class _SidebarItem extends StatelessWidget {
     final color = danger
         ? scheme.error
         : (selected ? scheme.primary : scheme.onSurfaceVariant);
+    final textColor =
+        danger ? scheme.error : (selected ? scheme.primary : scheme.onSurface);
+    final background = danger
+        ? scheme.errorContainer.withValues(alpha: 0.7)
+        : (selected ? scheme.primaryContainer : Colors.transparent);
     final tile = Semantics(
       button: true,
       selected: selected,
       label: section.label,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          height: 44,
-          padding: EdgeInsets.symmetric(horizontal: collapsed ? 0 : 12),
+          height: 48,
+          padding: EdgeInsets.symmetric(horizontal: collapsed ? 0 : 14),
           decoration: BoxDecoration(
-            color: selected ? scheme.primaryContainer : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
+            color: background,
+            borderRadius: BorderRadius.circular(14),
           ),
           child: Row(
             mainAxisAlignment:
                 collapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
             children: [
               Icon(selected ? section.selectedIcon : section.icon,
-                  size: 22, color: color),
+                  size: 24, color: color),
               if (!collapsed) ...[
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Text(
                     section.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: danger
-                              ? scheme.error
-                              : (selected ? scheme.primary : scheme.onSurface),
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w500,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: textColor,
+                          fontWeight: selected || danger
+                              ? FontWeight.w700
+                              : FontWeight.w500,
                         ),
                   ),
                 ),
+                if (!selected)
+                  Icon(Icons.chevron_right,
+                      size: 22,
+                      color: danger ? scheme.error : scheme.onSurfaceVariant),
               ],
             ],
           ),
@@ -339,7 +423,8 @@ class _SidebarItem extends StatelessWidget {
       ),
     );
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: collapsed ? 12 : 10, vertical: 2),
+      padding:
+          EdgeInsets.symmetric(horizontal: collapsed ? 12 : 12, vertical: 2),
       child: collapsed ? Tooltip(message: section.label, child: tile) : tile,
     );
   }
@@ -403,16 +488,10 @@ class AdminProfileMenu extends ConsumerWidget {
       ],
       child: Padding(
         padding: const EdgeInsets.all(4),
-        child: CircleAvatar(
-          radius: 16,
-          backgroundColor: scheme.primaryContainer,
-          child: Text(
-            name.isEmpty ? '?' : name.substring(0, 1).toUpperCase(),
-            style: TextStyle(
-              color: scheme.onPrimaryContainer,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+        child: UserAvatar(
+          name: name,
+          imageUrl: profile?.avatarUrl,
+          radius: 18,
         ),
       ),
     );

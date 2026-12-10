@@ -11,6 +11,7 @@ import '../../../data/providers/data_providers.dart';
 import '../../auth/presentation/sign_out.dart';
 import '../../auth/presentation/widgets/auth_widgets.dart';
 import '../../auth/providers/auth_controller.dart';
+import 'profile_photo.dart';
 
 /// The signed-in user's profile. Customers can edit their name and phone;
 /// drivers see their details read-only (the garage manages driver accounts).
@@ -74,11 +75,6 @@ class _ProfileHeader extends StatelessWidget {
 
   final UserProfile profile;
 
-  String get _initial {
-    final name = profile.fullName?.trim() ?? '';
-    return name.isEmpty ? '?' : name.substring(0, 1).toUpperCase();
-  }
-
   String get _roleLabel {
     switch (profile.role) {
       case UserRole.customer:
@@ -92,22 +88,11 @@ class _ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final name = profile.fullName;
     return Row(
       children: [
-        ExcludeSemantics(
-          child: CircleAvatar(
-            radius: 32,
-            backgroundColor: scheme.primaryContainer,
-            child: Text(
-              _initial,
-              style: textTheme.headlineSmall
-                  ?.copyWith(color: scheme.onPrimaryContainer),
-            ),
-          ),
-        ),
+        const ProfilePhotoAvatar(radius: 34),
         const SizedBox(width: 16),
         Expanded(
           child: Column(
@@ -258,6 +243,7 @@ class _CustomerProfileFormState extends ConsumerState<_CustomerProfileForm> {
           if (_saved)
             const MessageBanner(message: 'Profile updated.', isError: false),
           _ReadOnlyRow(label: 'Email', value: widget.profile.email),
+          const _ReadOnlyRow(label: 'Role', value: 'Customer'),
           const SizedBox(height: 8),
           TextFormField(
             controller: _name,

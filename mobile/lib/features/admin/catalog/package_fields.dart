@@ -25,14 +25,17 @@ class PackageDraft {
         duration = TextEditingController(
           text: p?.estimatedDurationMinutes?.toString() ?? '',
         ),
-        warranty = TextEditingController(text: p?.warrantyDays?.toString() ?? ''),
+        warranty =
+            TextEditingController(text: p?.warrantyDays?.toString() ?? ''),
         repeat = TextEditingController(
           text: p?.repeatIntervalDays?.toString() ?? '',
         ),
         description = TextEditingController(text: p?.description ?? ''),
-        inclusions = TextEditingController(text: p?.inclusions.join('\n') ?? ''),
+        inclusions =
+            TextEditingController(text: p?.inclusions.join('\n') ?? ''),
         parts = TextEditingController(text: p?.includedParts.join('\n') ?? ''),
-        exclusions = TextEditingController(text: p?.exclusions.join('\n') ?? ''),
+        exclusions =
+            TextEditingController(text: p?.exclusions.join('\n') ?? ''),
         partsNote = TextEditingController(text: p?.partsNote ?? ''),
         order = TextEditingController(text: (p?.displayOrder ?? 0).toString()),
         partsPolicy = p?.partsPolicy ?? PartsPolicy.serviceOnly,
@@ -90,8 +93,9 @@ class PackageDraft {
   }
 
   double? get priceValue => Validators.parseAmount(price.text);
-  double? get originalValue =>
-      original.text.trim().isEmpty ? null : Validators.parseAmount(original.text);
+  double? get originalValue => original.text.trim().isEmpty
+      ? null
+      : Validators.parseAmount(original.text);
   double? get advanceValue =>
       advance.text.trim().isEmpty ? null : double.tryParse(advance.text.trim());
   double? get labourValue =>
@@ -105,7 +109,8 @@ class PackageDraft {
       partsNote.text.trim().isEmpty ? null : partsNote.text.trim();
 
   /// The values that differ from [existing], as an update request body.
-  Map<String, dynamic> changes(ServicePackage existing, {bool withName = true}) {
+  Map<String, dynamic> changes(ServicePackage existing,
+      {bool withName = true}) {
     final n = Validators.normalizeName(name.text);
     String joined(List<String> l) => l.join('\n');
     return {
@@ -117,7 +122,8 @@ class PackageDraft {
         'advance_percent': advanceValue?.toStringAsFixed(2),
       if (labourValue != existing.labourCharge)
         'labour_charge': labourValue?.toStringAsFixed(2),
-      if (warrantyValue != existing.warrantyDays) 'warranty_days': warrantyValue,
+      if (warrantyValue != existing.warrantyDays)
+        'warranty_days': warrantyValue,
       if (repeatValue != existing.repeatIntervalDays)
         'repeat_interval_days': repeatValue,
       if (durationValue != existing.estimatedDurationMinutes)
@@ -239,7 +245,8 @@ class _PackageFieldsState extends State<PackageFields> {
           validator: d.validateOriginal,
           decoration: const InputDecoration(
             labelText: 'Original price (optional)',
-            helperText: 'The regular price, shown crossed out with the discount',
+            helperText:
+                'The regular price, shown crossed out with the discount',
             prefixText: '₹ ',
           ),
         ),
@@ -315,7 +322,8 @@ class _PackageFieldsState extends State<PackageFields> {
           textCapitalization: TextCapitalization.sentences,
           validator: (v) =>
               Validators.optionalText(v, label: 'description', max: 1000),
-          decoration: const InputDecoration(labelText: 'Description (optional)'),
+          decoration:
+              const InputDecoration(labelText: 'Description (optional)'),
         ),
         fieldGap,
         TextFormField(

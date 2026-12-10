@@ -17,7 +17,8 @@ class PaymentRepository {
 
   /// Hands the checkout result to the server. The server recomputes the signature
   /// and asks the gateway before marking anything paid.
-  Future<PaymentResult> verify(String paymentId, CheckoutSuccess result) async =>
+  Future<PaymentResult> verify(
+          String paymentId, CheckoutSuccess result) async =>
       _parse(
         await _service.verify(paymentId, {
           'razorpay_order_id': result.orderId,
@@ -62,7 +63,8 @@ class PaymentRepository {
         AdminPaymentPage.fromJson,
       );
 
-  T _parse<T>(Map<String, dynamic> json, T Function(Map<String, dynamic>) parse) {
+  T _parse<T>(
+      Map<String, dynamic> json, T Function(Map<String, dynamic>) parse) {
     try {
       return parse(json);
     } on FormatException {

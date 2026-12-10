@@ -146,3 +146,20 @@ def test_pictures_are_recognised_by_their_bytes() -> None:
     assert sniff_image(b"\x89PNG\r\n\x1a\n....") == ("image/png", "png")
     assert sniff_image(b"RIFF\x00\x00\x00\x00WEBPVP8 ") == ("image/webp", "webp")
     assert sniff_image(b"GIF89a") is None and sniff_image(b"") is None
+
+
+def test_profile_photos_go_to_their_own_bucket_under_the_users_folder() -> None:
+    from app.services.image_storage import PROFILE_BUCKET
+
+    bucket = StubBucket()
+    client = StubStorageClient(bucket)
+    s = SupabaseImageStorage(client, BASE, bucket=PROFILE_BUCKET)
+    url = s.upload_in("user-123", b"data", "image/png", "png")
+    [(path, _, _)] = bucket.uploads
+    assert client.names == [PROFILE_BUCKET]
+    assert path.startswith("user-123/") and path.endswith(".png")
+    assert url == f"{BASE}/storage/v1/object/public/{PROFILE_BUCKET}/{path}"
+    # A service picture link is not ours in this bucket, and the other way round.
+    assert not s.owns(PREFIX + "banner/a.jpg")
+    assert s.delete(url) is True
+    assert client.names[-1] == PROFILE_BUCKET

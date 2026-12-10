@@ -44,7 +44,8 @@ class ExperienceApiService {
   Future<List<Map<String, dynamic>>> reminders() async =>
       asJsonObjectList(await _client.get(ApiEndpoints.reminders));
 
-  Future<Map<String, dynamic>> createReminder(Map<String, dynamic> body) async =>
+  Future<Map<String, dynamic>> createReminder(
+          Map<String, dynamic> body) async =>
       asJsonObject(await _client.post(ApiEndpoints.reminders, data: body));
 
   Future<Map<String, dynamic>> updateReminder(

@@ -14,7 +14,10 @@ class AvailabilityApiService {
       asJsonObjectList(
         await _client.get(
           ApiEndpoints.availability,
-          queryParameters: {'start_date': startDate, if (endDate != null) 'end_date': endDate},
+          queryParameters: {
+            'start_date': startDate,
+            if (endDate != null) 'end_date': endDate
+          },
         ),
       );
 
@@ -45,8 +48,10 @@ class AvailabilityApiService {
         ),
       );
 
-  Future<Map<String, dynamic>> createException(Map<String, dynamic> body) async =>
-      asJsonObject(await _client.post(ApiEndpoints.adminExceptions, data: body));
+  Future<Map<String, dynamic>> createException(
+          Map<String, dynamic> body) async =>
+      asJsonObject(
+          await _client.post(ApiEndpoints.adminExceptions, data: body));
 
   Future<Map<String, dynamic>> updateException(
     String id,

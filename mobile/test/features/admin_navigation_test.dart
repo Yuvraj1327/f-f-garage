@@ -88,7 +88,7 @@ void main() {
       expect(_selected(tester, 'admin-tab-services'), isTrue);
 
       await tapKey(tester, 'admin-tab-dashboard');
-      expect(find.text('Quick actions'), findsOneWidget);
+      expect(find.text('Welcome back,'), findsOneWidget);
       expect(_selected(tester, 'admin-tab-dashboard'), isTrue);
     });
 
@@ -201,7 +201,7 @@ void main() {
       expect(find.byKey(const ValueKey('admin-bottom-nav')), findsNothing);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('Quick actions'), findsOneWidget);
+      expect(find.text('Quick Actions'), findsOneWidget);
     });
   });
 
@@ -389,10 +389,10 @@ void main() {
         ),
       );
       await harness.pump(tester);
-      expect(find.text('Revenue overview'), findsOneWidget);
-      expect(find.text('Booking status breakdown'), findsOneWidget);
-      expect(find.text('Recent bookings'), findsOneWidget);
-      expect(find.text('Total revenue'), findsOneWidget);
+      expect(find.text('Revenue Overview'), findsOneWidget);
+      expect(find.text('Booking Status Breakdown'), findsOneWidget);
+      expect(find.text('Recent Bookings'), findsOneWidget);
+      expect(find.text('Total Revenue'), findsOneWidget);
       expect(find.byKey(const ValueKey('revenue-figures')), findsOneWidget);
       expect(find.textContaining('1500'), findsWidgets);
     });

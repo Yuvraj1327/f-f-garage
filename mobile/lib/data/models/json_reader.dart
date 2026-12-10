@@ -7,7 +7,8 @@ abstract final class JsonReader {
     if (value is String && value.isNotEmpty) {
       return value;
     }
-    throw FormatException('Expected "$key" to be a non-empty string, got $value');
+    throw FormatException(
+        'Expected "$key" to be a non-empty string, got $value');
   }
 
   static String? optionalString(Map<String, dynamic> json, String key) {
@@ -98,7 +99,8 @@ abstract final class JsonReader {
     if (value is List && value.every((item) => item is String)) {
       return List<String>.unmodifiable(value.cast<String>());
     }
-    throw FormatException('Expected "$key" to be a list of strings, got $value');
+    throw FormatException(
+        'Expected "$key" to be a list of strings, got $value');
   }
 
   static List<int> intList(Map<String, dynamic> json, String key) {
@@ -120,7 +122,8 @@ abstract final class JsonReader {
         value.cast<Map<String, dynamic>>().map(parse),
       );
     }
-    throw FormatException('Expected "$key" to be a list of objects, got $value');
+    throw FormatException(
+        'Expected "$key" to be a list of objects, got $value');
   }
 }
 

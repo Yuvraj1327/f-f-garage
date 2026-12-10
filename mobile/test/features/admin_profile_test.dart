@@ -199,7 +199,7 @@ void main() {
       await _open(tester, _admin());
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('Quick actions'), findsOneWidget);
+      expect(find.text('Quick Actions'), findsOneWidget);
     });
   });
 

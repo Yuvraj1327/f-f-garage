@@ -86,7 +86,8 @@ class AvailabilityRepository {
 
   Future<void> deleteException(String id) => _service.deleteException(id);
 
-  T _parse<T>(Map<String, dynamic> json, T Function(Map<String, dynamic>) parse) {
+  T _parse<T>(
+      Map<String, dynamic> json, T Function(Map<String, dynamic>) parse) {
     try {
       return parse(json);
     } on FormatException {

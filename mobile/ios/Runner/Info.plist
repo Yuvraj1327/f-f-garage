@@ -51,6 +51,10 @@
 	<string>$(GOOGLE_IOS_CLIENT_ID)</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>F&amp;F Garage uses your location to pin where we should come for your service.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>F&amp;F Garage uses the camera to take your profile photo and pictures for services.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>F&amp;F Garage reads a picture you choose from your photos for your profile and for services.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

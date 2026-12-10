@@ -8,10 +8,12 @@ class MapsApiService {
   final ApiClient _client;
 
   Future<Map<String, dynamic>> geocode(String text) async => asJsonObject(
-        await _client.get(ApiEndpoints.mapsGeocode, queryParameters: {'q': text}),
+        await _client
+            .get(ApiEndpoints.mapsGeocode, queryParameters: {'q': text}),
       );
 
-  Future<Map<String, dynamic>> reverse(double latitude, double longitude) async =>
+  Future<Map<String, dynamic>> reverse(
+          double latitude, double longitude) async =>
       asJsonObject(
         await _client.get(
           ApiEndpoints.mapsReverse,

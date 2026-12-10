@@ -152,6 +152,7 @@ void main() {
   group('admin dashboard', () {
     testWidgets('shows booking, revenue and driver figures from the server',
         (tester) async {
+      useTallScreen(tester);
       final ravi = driverAccount();
       final sam = driverAccount(id: 'd2', loginId: 'sam02', name: 'Sam', active: false);
       final bookings = FakeAdminBookingRepository(
@@ -178,7 +179,14 @@ void main() {
       expect(_card('stat-pending', '2'), findsOneWidget);
       expect(_card('stat-drivers', '1'), findsOneWidget);
       expect(_card('stat-revenue', '₹1300'), findsOneWidget);
-      expect(find.textContaining('₹1500 collected, ₹200 refunded'), findsOneWidget);
+      // Collected, refunded and net sit in the Revenue Overview.
+      Finder figure(String text) => find.descendant(
+            of: find.byKey(const ValueKey('revenue-figures')),
+            matching: find.text(text),
+          );
+      expect(figure('₹1500'), findsOneWidget);
+      expect(figure('₹200'), findsOneWidget);
+      expect(figure('₹1300'), findsOneWidget);
       // The management cards are gone: the sidebar is the navigation.
       expect(find.text('Manage'), findsNothing);
     });

@@ -17,8 +17,7 @@ class AdminDriverRepository {
     }
   }
 
-  Future<DriverAccount> get(String id) async =>
-      _parse(await _service.get(id));
+  Future<DriverAccount> get(String id) async => _parse(await _service.get(id));
 
   Future<DriverAccount> create({
     required String driverId,

@@ -64,8 +64,8 @@ String describeWeekdays(List<int> days) {
   if (sorted.length == 7) {
     return 'Every day';
   }
-  final consecutive = sorted.length > 2 &&
-      sorted.last - sorted.first == sorted.length - 1;
+  final consecutive =
+      sorted.length > 2 && sorted.last - sorted.first == sorted.length - 1;
   if (consecutive) {
     return '${weekdayShortNames[sorted.first - 1]} - '
         '${weekdayShortNames[sorted.last - 1]}';

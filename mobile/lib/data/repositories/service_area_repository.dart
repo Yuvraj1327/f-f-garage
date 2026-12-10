@@ -40,7 +40,8 @@ class ServiceAreaRepository {
 
   Future<void> delete(String id) => _service.delete(id);
 
-  T _parse<T>(Map<String, dynamic> json, T Function(Map<String, dynamic>) parse) {
+  T _parse<T>(
+      Map<String, dynamic> json, T Function(Map<String, dynamic>) parse) {
     try {
       return parse(json);
     } on FormatException {

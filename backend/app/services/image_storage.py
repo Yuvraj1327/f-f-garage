@@ -19,6 +19,8 @@ from app.core.errors import ServiceUnavailableError, UnprocessableError
 logger = logging.getLogger(__name__)
 
 BUCKET = "service-images"
+# Profile pictures: one folder per user (`<user id>/<random>.<ext>`), public read.
+PROFILE_BUCKET = "profile-photos"
 ImageKind = Literal["banner", "thumbnail", "part"]
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
@@ -56,6 +58,9 @@ class ImageStorage(Protocol):
     def upload(self, kind: ImageKind, data: bytes, content_type: str, extension: str) -> str:
         """Stores the picture and returns its public https link."""
 
+    def upload_in(self, folder: str, data: bytes, content_type: str, extension: str) -> str:
+        """Like `upload`, but under an explicit folder (a user's own id for a profile photo)."""
+
     def delete(self, url: str) -> bool:
         """Removes the picture behind `url` if it is one of ours. Never raises."""
 
@@ -63,9 +68,10 @@ class ImageStorage(Protocol):
 
 
 class SupabaseImageStorage:
-    def __init__(self, client: Client, supabase_url: str) -> None:
+    def __init__(self, client: Client, supabase_url: str, bucket: str = BUCKET) -> None:
         self._client = client
-        self._prefix = f"{supabase_url.rstrip('/')}/storage/v1/object/public/{BUCKET}/"
+        self._bucket = bucket
+        self._prefix = f"{supabase_url.rstrip('/')}/storage/v1/object/public/{bucket}/"
 
     def _path(self, url: str) -> str | None:
         if not url.startswith(self._prefix):
@@ -77,9 +83,12 @@ class SupabaseImageStorage:
         return self._path(url) is not None
 
     def upload(self, kind: ImageKind, data: bytes, content_type: str, extension: str) -> str:
-        path = f"{kind}/{secrets.token_hex(16)}.{extension}"
+        return self.upload_in(kind, data, content_type, extension)
+
+    def upload_in(self, folder: str, data: bytes, content_type: str, extension: str) -> str:
+        path = f"{folder}/{secrets.token_hex(16)}.{extension}"
         try:
-            bucket = self._client.storage.from_(BUCKET)
+            bucket = self._client.storage.from_(self._bucket)
             bucket.upload(path, data, {"content-type": content_type, "upsert": "false"})
             return f"{self._prefix}{path}"
         except Exception as exc:
@@ -93,9 +102,9 @@ class SupabaseImageStorage:
         if path is None:
             return False
         try:
-            self._client.storage.from_(BUCKET).remove([path])
+            self._client.storage.from_(self._bucket).remove([path])
             return True
         except Exception:
             # A leftover picture is harmless; the admin's change has already been saved.
-            logger.warning("could not delete service picture %s", path, exc_info=True)
+            logger.warning("could not delete picture %s", path, exc_info=True)
             return False

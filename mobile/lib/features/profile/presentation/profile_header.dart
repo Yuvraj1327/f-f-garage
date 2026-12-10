@@ -7,6 +7,7 @@ import '../../../core/widgets/brand_ui.dart';
 import '../../auth/providers/auth_controller.dart';
 import '../../home/presentation/home_style.dart';
 import '../../notifications/presentation/notification_bell.dart';
+import 'profile_photo.dart';
 
 /// Which of the two pages that share the profile header is showing.
 enum ProfilePage { profile, garage }
@@ -44,25 +45,11 @@ class ProfileHeader extends ConsumerWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 66 * s,
-                    height: 66 * s,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: HomeColors.softBlue,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: HomeColors.blue, width: 2.5),
-                    ),
-                    child: ExcludeSemantics(
-                      child: Text(
-                        name.isEmpty ? '?' : name.substring(0, 1).toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 27 * s,
-                          fontWeight: FontWeight.w800,
-                          color: HomeColors.blue,
-                        ),
-                      ),
-                    ),
+                  ProfilePhotoAvatar(
+                    radius: 33 * s,
+                    backgroundColor: HomeColors.softBlue,
+                    foregroundColor: HomeColors.blue,
+                    border: Border.all(color: HomeColors.blue, width: 2.5),
                   ),
                   SizedBox(width: 14 * s),
                   Expanded(

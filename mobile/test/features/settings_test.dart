@@ -132,7 +132,8 @@ void main() {
       await AppHarness(role: UserRole.admin).pump(tester);
       await _openSettings(tester);
       expect(find.byKey(const ValueKey('settings-garage')), findsOneWidget);
-      expect(find.byKey(const ValueKey('pref-badge')), findsNothing);
+      // Admins get the same notification preferences as customers.
+      expect(find.byKey(const ValueKey('pref-badge')), findsOneWidget);
     });
 
     testWidgets('the profile page has no role field to change',

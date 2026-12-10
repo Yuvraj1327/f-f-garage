@@ -22,7 +22,8 @@ class Vehicle {
         make: JsonReader.string(json, 'make'),
         model: JsonReader.string(json, 'model'),
         nickname: JsonReader.optionalString(json, 'nickname'),
-        manufacturingYear: JsonReader.optionalInteger(json, 'manufacturing_year'),
+        manufacturingYear:
+            JsonReader.optionalInteger(json, 'manufacturing_year'),
         isDefault: json['is_default'] == true,
       );
 
@@ -45,8 +46,8 @@ class Vehicle {
 
   /// "MH12 AB 1234" style, for reading.
   String get registrationPretty {
-    final match =
-        RegExp(r'^([A-Z]{2}\d{1,2})([A-Z]{0,3})(\d{4})$').firstMatch(registration);
+    final match = RegExp(r'^([A-Z]{2}\d{1,2})([A-Z]{0,3})(\d{4})$')
+        .firstMatch(registration);
     if (match == null) return registration;
     return [match[1], if (match[2]!.isNotEmpty) match[2], match[3]].join(' ');
   }

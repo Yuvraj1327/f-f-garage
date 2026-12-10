@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:ff_garage/core/media/image_picker_service.dart';
 import 'package:ff_garage/core/network/api_exception.dart';
 import 'package:ff_garage/core/network/auth_failure.dart';
 import 'package:ff_garage/data/models/enums.dart';
@@ -140,6 +141,29 @@ class FakeProfileRepository implements ProfileRepository {
     lastFullName = fullName;
     lastPhone = phone;
     profile = profile.copyWith(fullName: fullName, phone: phone);
+    return profile;
+  }
+
+  /// Pictures sent with [uploadMyPhoto], in order.
+  final List<PickedImage> uploadedPhotos = [];
+  int photoRemovals = 0;
+
+  @override
+  Future<UserProfile> uploadMyPhoto(PickedImage image) async {
+    if (error != null) throw error!;
+    uploadedPhotos.add(image);
+    profile = profile.copyWith(
+      avatarUrl: 'https://storage.test/profile-photos/${profile.id}/'
+          '${uploadedPhotos.length}.jpg',
+    );
+    return profile;
+  }
+
+  @override
+  Future<UserProfile> removeMyPhoto() async {
+    if (error != null) throw error!;
+    photoRemovals++;
+    profile = profile.copyWith(clearAvatar: true);
     return profile;
   }
 }

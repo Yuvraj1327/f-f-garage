@@ -12,6 +12,7 @@ import '../../../data/models/user_profile.dart';
 import '../../admin/presentation/admin_scaffold.dart';
 import '../../auth/providers/auth_controller.dart';
 import '../../auth/presentation/sign_out.dart';
+import '../../profile/presentation/profile_photo.dart';
 
 /// Settings for every role: profile, password, theme, notifications, help,
 /// about, privacy and sign out. Business settings appear for administrators
@@ -75,7 +76,7 @@ class SettingsScreen extends ConsumerWidget {
                   ],
                   const SectionHeader(title: 'Appearance'),
                   const _ThemeSelector(),
-                  if (role == UserRole.customer) ...[
+                  if (role == UserRole.customer || role == UserRole.admin) ...[
                     const SectionHeader(title: 'Notifications'),
                     const _NotificationSettings(),
                   ],
@@ -98,6 +99,12 @@ class SettingsScreen extends ConsumerWidget {
                       icon: Icons.privacy_tip_outlined,
                       title: 'Privacy Policy',
                       onTap: () => context.push(AppRoutes.settingsPrivacy),
+                    ),
+                    SettingsNavTile(
+                      key: const ValueKey('settings-terms'),
+                      icon: Icons.description_outlined,
+                      title: 'Terms & Conditions',
+                      onTap: () => context.push(AppRoutes.settingsTerms),
                     ),
                   ]),
                   const SizedBox(height: 20),
@@ -157,17 +164,7 @@ class _AccountHeader extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            ExcludeSemantics(
-              child: CircleAvatar(
-                radius: 28,
-                backgroundColor: scheme.primaryContainer,
-                child: Text(
-                  name.isEmpty ? '?' : name.substring(0, 1).toUpperCase(),
-                  style: textTheme.titleLarge
-                      ?.copyWith(color: scheme.onPrimaryContainer),
-                ),
-              ),
-            ),
+            const ProfilePhotoAvatar(radius: 30),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
@@ -179,6 +176,12 @@ class _AccountHeader extends StatelessWidget {
                       overflow: TextOverflow.ellipsis),
                   if (secondary.isNotEmpty)
                     Text(secondary,
+                        style: textTheme.bodySmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis),
+                  if ((profile.phone ?? '').isNotEmpty)
+                    Text(profile.phone!,
+                        key: const ValueKey('settings-phone'),
                         style: textTheme.bodySmall,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis),
@@ -235,7 +238,7 @@ class _ThemeSelector extends ConsumerWidget {
   }
 }
 
-/// Customer-only: what the app does on this phone. Kept on the device; the
+/// Customer and admin: what the app does on this phone. Kept on the device; the
 /// garage sends no push messages, so there is nothing to opt out of on the
 /// server.
 class _NotificationSettings extends ConsumerWidget {

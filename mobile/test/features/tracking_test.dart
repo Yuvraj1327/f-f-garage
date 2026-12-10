@@ -600,7 +600,7 @@ void main() {
       goTo(tester, AppRoutes.notifications);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('mark-all-read')), findsNothing);
-      expect(find.text('Quick actions'), findsOneWidget);
+      expect(find.text('Welcome back,'), findsOneWidget);
     });
   });
 }

@@ -21,7 +21,8 @@ AuthFailure mapAuthError({
       text.contains('invalid login credentials')) {
     return AuthFailure.invalidCredentials;
   }
-  if (errorCode == 'email_not_confirmed' || text.contains('email not confirmed')) {
+  if (errorCode == 'email_not_confirmed' ||
+      text.contains('email not confirmed')) {
     return AuthFailure.emailNotConfirmed;
   }
   if (errorCode == 'user_already_exists' ||

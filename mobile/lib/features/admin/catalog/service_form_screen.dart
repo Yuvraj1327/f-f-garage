@@ -161,7 +161,8 @@ class _ServiceFormState extends ConsumerState<_ServiceForm> {
     }
     setState(() => _uploading = kind.name);
     try {
-      final url = await _repo.uploadImage(kind, picked.bytes, picked.contentType!);
+      final url =
+          await _repo.uploadImage(kind, picked.bytes, picked.contentType!);
       _uploaded.add(url);
       return url;
     } catch (error) {
@@ -241,9 +242,8 @@ class _ServiceFormState extends ConsumerState<_ServiceForm> {
       badge: text(_badge),
       displayOrder: 0,
       isActive: _active,
-      packages: _hasPackageSection
-          ? [package]
-          : (_existing?.packages ?? const []),
+      packages:
+          _hasPackageSection ? [package] : (_existing?.packages ?? const []),
       extraCharges: _existing?.extraCharges ?? const [],
     );
   }
@@ -506,7 +506,9 @@ class _ServiceFormState extends ConsumerState<_ServiceForm> {
                           title: Text(model),
                           value: chosen.contains(model),
                           onChanged: (on) => setSheet(() {
-                            on == true ? chosen.add(model) : chosen.remove(model);
+                            on == true
+                                ? chosen.add(model)
+                                : chosen.remove(model);
                           }),
                         ),
                     ],
@@ -534,7 +536,9 @@ class _ServiceFormState extends ConsumerState<_ServiceForm> {
       busy: _busy,
       error: _error,
       onSave: _save,
-      saveLabel: editing ? 'Save changes' : (_active ? 'Publish service' : 'Save service'),
+      saveLabel: editing
+          ? 'Save changes'
+          : (_active ? 'Publish service' : 'Save service'),
       actions: [
         TextButton.icon(
           key: const ValueKey('service-preview'),
@@ -587,7 +591,8 @@ class _ServiceFormState extends ConsumerState<_ServiceForm> {
             _categoryId ??= _defaultCategory(choices);
             return DropdownButtonFormField<String>(
               key: const ValueKey('service-category'),
-              value: choices.any((c) => c.id == _categoryId) ? _categoryId : null,
+              value:
+                  choices.any((c) => c.id == _categoryId) ? _categoryId : null,
               isExpanded: true,
               items: [
                 for (final c in choices)

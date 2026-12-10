@@ -41,8 +41,13 @@ CUSTOMER_ONLY_PREFIXES = (
 )
 
 
-# Customers and admins edit their own name and phone; drivers' details are managed by an admin.
-SELF_SERVICE = {("PATCH", "/api/v1/profiles/me")}
+# Customers and admins edit their own name, phone and photo; drivers' details are managed by
+# an admin.
+SELF_SERVICE = {
+    ("PATCH", "/api/v1/profiles/me"),
+    ("POST", "/api/v1/profiles/me/photo"),
+    ("DELETE", "/api/v1/profiles/me/photo"),
+}
 
 
 def required_role(method: str, path: str) -> str | None:

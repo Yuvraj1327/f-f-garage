@@ -92,7 +92,8 @@ class _DriverCreateScreenState extends ConsumerState<DriverCreateScreen> {
         TextFormField(
           key: const ValueKey('driver-phone'),
           controller: _phone,
-          decoration: const InputDecoration(labelText: 'Mobile number (optional)'),
+          decoration:
+              const InputDecoration(labelText: 'Mobile number (optional)'),
           keyboardType: TextInputType.phone,
           validator: (value) => value == null || value.trim().isEmpty
               ? null

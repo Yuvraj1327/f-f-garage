@@ -54,7 +54,8 @@ class _SlotsTab extends ConsumerWidget {
     }
   }
 
-  Future<void> _delete(BuildContext context, WidgetRef ref, TimeSlot slot) async {
+  Future<void> _delete(
+      BuildContext context, WidgetRef ref, TimeSlot slot) async {
     final confirmed = await confirmAction(
       context,
       title: 'Delete ${slot.label}?',
@@ -180,7 +181,9 @@ class _SlotDialogState extends ConsumerState<_SlotDialog> {
     _capacity = TextEditingController(text: (s?.capacity ?? 1).toString());
     _start = s?.start ?? const ClockTime(9, 0);
     _end = s?.end ?? const ClockTime(11, 0);
-    _days = {...(s?.daysOfWeek ?? const [1, 2, 3, 4, 5, 6, 7])};
+    _days = {
+      ...(s?.daysOfWeek ?? const [1, 2, 3, 4, 5, 6, 7])
+    };
     _active = s?.isActive ?? true;
   }
 
@@ -213,7 +216,8 @@ class _SlotDialogState extends ConsumerState<_SlotDialog> {
     if (_busy || !_formKey.currentState!.validate()) {
       return;
     }
-    final orderError = Validators.slotOrder(_start.totalMinutes, _end.totalMinutes);
+    final orderError =
+        Validators.slotOrder(_start.totalMinutes, _end.totalMinutes);
     if (orderError != null) {
       setState(() => _error = orderError);
       return;
@@ -280,7 +284,8 @@ class _SlotDialogState extends ConsumerState<_SlotDialog> {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
                     _error!,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.error),
                   ),
                 ),
               Row(
@@ -372,7 +377,8 @@ class _ClosuresTab extends ConsumerWidget {
   const _ClosuresTab();
 
   Future<void> _openForm(BuildContext context, WidgetRef ref) async {
-    final slots = ref.read(adminSlotsProvider).valueOrNull ?? const <TimeSlot>[];
+    final slots =
+        ref.read(adminSlotsProvider).valueOrNull ?? const <TimeSlot>[];
     final saved = await showDialog<bool>(
       context: context,
       builder: (context) => _ExceptionDialog(slots: slots),
@@ -398,7 +404,9 @@ class _ClosuresTab extends ConsumerWidget {
       return;
     }
     try {
-      await ref.read(availabilityRepositoryProvider).deleteException(exception.id);
+      await ref
+          .read(availabilityRepositoryProvider)
+          .deleteException(exception.id);
       ref.invalidate(adminExceptionsProvider);
     } catch (error) {
       if (context.mounted) {
@@ -410,7 +418,8 @@ class _ClosuresTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final exceptions = ref.watch(adminExceptionsProvider);
-    final slots = ref.watch(adminSlotsProvider).valueOrNull ?? const <TimeSlot>[];
+    final slots =
+        ref.watch(adminSlotsProvider).valueOrNull ?? const <TimeSlot>[];
     String slotLabel(String? id) {
       if (id == null) {
         return 'Whole day';
@@ -581,7 +590,8 @@ class _ExceptionDialogState extends ConsumerState<_ExceptionDialog> {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
                     _error!,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.error),
                   ),
                 ),
               OutlinedButton.icon(

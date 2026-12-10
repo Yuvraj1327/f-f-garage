@@ -18,4 +18,23 @@ class ProfileApiService {
       await _client.patch(ApiEndpoints.myProfile, data: changes),
     );
   }
+
+  /// Sends the picture itself as the request body. Returns the updated profile.
+  Future<Map<String, dynamic>> uploadMyPhoto(
+    List<int> bytes,
+    String contentType,
+  ) async {
+    return asJsonObject(
+      await _client.postBytes(
+        ApiEndpoints.myProfilePhoto,
+        bytes,
+        contentType: contentType,
+      ),
+    );
+  }
+
+  /// Removes the photo. Returns the updated profile.
+  Future<Map<String, dynamic>> removeMyPhoto() async {
+    return asJsonObject(await _client.delete(ApiEndpoints.myProfilePhoto));
+  }
 }

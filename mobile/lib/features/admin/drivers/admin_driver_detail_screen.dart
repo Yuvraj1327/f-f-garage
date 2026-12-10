@@ -61,7 +61,8 @@ class AdminDriverDetailScreen extends ConsumerWidget {
     if (saved == true) refreshAdminDrivers(ref);
   }
 
-  Future<void> _resetPassword(BuildContext context, DriverAccount driver) async {
+  Future<void> _resetPassword(
+      BuildContext context, DriverAccount driver) async {
     await showDialog<void>(
       context: context,
       builder: (context) => _PasswordDialog(driver: driver),

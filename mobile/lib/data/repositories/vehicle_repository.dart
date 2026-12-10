@@ -28,7 +28,8 @@ class VehicleRepository {
           'model': model,
           if (nickname != null && nickname.trim().isNotEmpty)
             'nickname': nickname.trim(),
-          if (manufacturingYear != null) 'manufacturing_year': manufacturingYear,
+          if (manufacturingYear != null)
+            'manufacturing_year': manufacturingYear,
           if (makeDefault) 'is_default': true,
         }),
       );
@@ -49,8 +50,9 @@ class VehicleRepository {
           'registration_number': registration,
           'make': make,
           'model': model,
-          'nickname':
-              (nickname == null || nickname.trim().isEmpty) ? null : nickname.trim(),
+          'nickname': (nickname == null || nickname.trim().isEmpty)
+              ? null
+              : nickname.trim(),
           'manufacturing_year': manufacturingYear,
         }),
       );

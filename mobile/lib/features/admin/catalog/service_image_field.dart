@@ -125,7 +125,8 @@ class PartImagesField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Part pictures (${urls.length}/$max)', style: textTheme.titleSmall),
+        Text('Part pictures (${urls.length}/$max)',
+            style: textTheme.titleSmall),
         Text('Pictures of the parts the service uses.',
             style: textTheme.bodySmall),
         const SizedBox(height: 8),

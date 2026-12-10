@@ -68,8 +68,7 @@ class ExperienceRepository {
             ? null
             : landmark.trim(),
         'city': city.trim(),
-        'state':
-            (state == null || state.trim().isEmpty) ? null : state.trim(),
+        'state': (state == null || state.trim().isEmpty) ? null : state.trim(),
         'pincode': pincode.trim(),
         'latitude': latitude,
         'longitude': longitude,

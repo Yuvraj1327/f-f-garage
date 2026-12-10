@@ -12,6 +12,7 @@ import '../../../data/providers/data_providers.dart';
 import '../../auth/presentation/sign_out.dart';
 import '../../auth/presentation/widgets/auth_widgets.dart';
 import '../../auth/providers/auth_controller.dart';
+import '../../profile/presentation/profile_photo.dart';
 
 /// The signed-in administrator's own account: who they are, the state of the
 /// account, their name and mobile number (editable), password and sign-out.
@@ -38,7 +39,8 @@ class AdminProfileScreen extends ConsumerWidget {
                     const SizedBox(height: 16),
                     _Details(profile: profile),
                     const SizedBox(height: 16),
-                    _EditForm(key: ValueKey('edit-${profile.id}'), profile: profile),
+                    _EditForm(
+                        key: ValueKey('edit-${profile.id}'), profile: profile),
                     const SizedBox(height: 16),
                     Card(
                       margin: EdgeInsets.zero,
@@ -49,7 +51,8 @@ class AdminProfileScreen extends ConsumerWidget {
                             leading: const Icon(Icons.lock_outline),
                             title: const Text('Change password'),
                             trailing: const Icon(Icons.chevron_right),
-                            onTap: () => context.push(AppRoutes.settingsPassword),
+                            onTap: () =>
+                                context.push(AppRoutes.settingsPassword),
                           ),
                           const Divider(height: 1),
                           ListTile(
@@ -96,17 +99,7 @@ class _Header extends StatelessWidget {
     final name = profile.displayName;
     return Row(
       children: [
-        ExcludeSemantics(
-          child: CircleAvatar(
-            radius: 34,
-            backgroundColor: scheme.primaryContainer,
-            child: Text(
-              name.substring(0, 1).toUpperCase(),
-              style: textTheme.headlineSmall
-                  ?.copyWith(color: scheme.onPrimaryContainer),
-            ),
-          ),
-        ),
+        const ProfilePhotoAvatar(radius: 36),
         const SizedBox(width: 16),
         Expanded(
           child: Column(
@@ -124,7 +117,9 @@ class _Header extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 4,
                 children: [
-                  const _Pill(label: 'Administrator', icon: Icons.verified_user_outlined),
+                  const _Pill(
+                      label: 'Administrator',
+                      icon: Icons.verified_user_outlined),
                   _Pill(
                     key: const ValueKey('admin-profile-status-pill'),
                     label: profile.isActive ? 'Active' : 'Disabled',
@@ -289,8 +284,9 @@ class _EditFormState extends ConsumerState<_EditForm> {
   Future<void> _save() async {
     if (_busy || !_formKey.currentState!.validate()) return;
     final name = Validators.normalizeName(_name.text);
-    final phone =
-        _phone.text.trim().isEmpty ? null : Validators.normalizedMobile(_phone.text);
+    final phone = _phone.text.trim().isEmpty
+        ? null
+        : Validators.normalizedMobile(_phone.text);
     // Only what changed is sent.
     final nameChanged = name != (widget.profile.fullName ?? '');
     final phoneChanged = phone != null && phone != widget.profile.phone;
@@ -337,11 +333,13 @@ class _EditFormState extends ConsumerState<_EditForm> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Edit profile', style: Theme.of(context).textTheme.titleMedium),
+              Text('Edit profile',
+                  style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 12),
               if (_error != null) MessageBanner(message: _error!),
               if (_saved)
-                const MessageBanner(message: 'Profile updated.', isError: false),
+                const MessageBanner(
+                    message: 'Profile updated.', isError: false),
               TextFormField(
                 key: const ValueKey('admin-profile-name-field'),
                 controller: _name,

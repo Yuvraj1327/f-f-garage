@@ -300,7 +300,8 @@ class _History extends ConsumerWidget {
             ],
           ),
           data: (items) {
-            if (items.isEmpty) return const Text('No driver has held this booking.');
+            if (items.isEmpty)
+              return const Text('No driver has held this booking.');
             return Column(
               children: [
                 for (final item in items)

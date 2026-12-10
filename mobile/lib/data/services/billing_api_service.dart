@@ -16,12 +16,14 @@ class BillingApiService {
         await _client.get(ApiEndpoints.bookingExtras(bookingId)),
       );
 
-  Future<Map<String, dynamic>> approve(String bookingId, String extraId) async =>
+  Future<Map<String, dynamic>> approve(
+          String bookingId, String extraId) async =>
       asJsonObject(
         await _client.post(ApiEndpoints.approveExtra(bookingId, extraId)),
       );
 
-  Future<Map<String, dynamic>> decline(String bookingId, String extraId) async =>
+  Future<Map<String, dynamic>> decline(
+          String bookingId, String extraId) async =>
       asJsonObject(
         await _client.post(ApiEndpoints.declineExtra(bookingId, extraId)),
       );
@@ -48,7 +50,8 @@ class BillingApiService {
     String extraId,
   ) async =>
       asJsonObject(
-        await _client.post(ApiEndpoints.driverWithdrawExtra(bookingId, extraId)),
+        await _client
+            .post(ApiEndpoints.driverWithdrawExtra(bookingId, extraId)),
       );
 
   // ---- admin ----
@@ -89,7 +92,8 @@ class BillingApiService {
     String id,
     Map<String, dynamic> body,
   ) async =>
-      asJsonObject(await _client.patch(ApiEndpoints.adminCoupon(id), data: body));
+      asJsonObject(
+          await _client.patch(ApiEndpoints.adminCoupon(id), data: body));
 
   Future<Map<String, dynamic>> recordRefund(
     String paymentId,

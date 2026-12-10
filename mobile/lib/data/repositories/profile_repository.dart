@@ -1,3 +1,4 @@
+import '../../core/media/image_picker_service.dart';
 import '../../core/network/api_exception.dart';
 import '../models/user_profile.dart';
 import '../services/profile_api_service.dart';
@@ -20,6 +21,24 @@ class ProfileRepository {
       if (phone != null) 'phone': phone,
     };
     return _parse(await _service.updateMyProfile(changes));
+  }
+
+  /// Uploads [image] as the signed-in user's profile photo. The picture is
+  /// checked here first (type and size); the server checks it again.
+  Future<UserProfile> uploadMyPhoto(PickedImage image) async {
+    final problem = checkPicture(image);
+    final type = image.contentType;
+    if (problem != null || type == null) {
+      throw ApiException(
+        type: ApiErrorType.validation,
+        message: problem ?? 'Use a JPG, PNG or WebP picture.',
+      );
+    }
+    return _parse(await _service.uploadMyPhoto(image.bytes, type));
+  }
+
+  Future<UserProfile> removeMyPhoto() async {
+    return _parse(await _service.removeMyPhoto());
   }
 
   UserProfile _parse(Map<String, dynamic> json) {

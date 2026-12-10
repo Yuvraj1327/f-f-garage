@@ -22,7 +22,8 @@ class AdminServicePreviewScreen extends ConsumerWidget {
         child: AsyncView<GarageService>(
           value: value,
           onRetry: () => ref.invalidate(adminServiceProvider(serviceId)),
-          builder: (service) => ServiceDetailView(service: service, preview: true),
+          builder: (service) =>
+              ServiceDetailView(service: service, preview: true),
         ),
       ),
     );

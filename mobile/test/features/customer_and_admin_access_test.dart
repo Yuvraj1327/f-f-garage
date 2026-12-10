@@ -142,7 +142,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(harness.gateway.lastEmail, 'admin@example.com');
-      expect(find.text('Quick actions'), findsOneWidget);
+      expect(find.text('Welcome back,'), findsOneWidget);
       expect(find.byKey(const ValueKey('side-areas')), findsOneWidget);
     });
 
@@ -159,7 +159,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(AuthFailure.notStaffAccount.message), findsOneWidget);
-      expect(find.text('Quick actions'), findsNothing);
+      expect(find.text('Quick Actions'), findsNothing);
       expect(harness.gateway.hasSession, isFalse);
     });
   });

@@ -112,7 +112,8 @@ class _ChargeFormState extends ConsumerState<_ChargeForm> {
     _active = c?.isActive ?? true;
     // Only keep a pre-selected package that really belongs to this service.
     final wanted = widget.packageId;
-    _packageId = widget.service.packages.any((p) => p.id == wanted) ? wanted : null;
+    _packageId =
+        widget.service.packages.any((p) => p.id == wanted) ? wanted : null;
   }
 
   @override
@@ -245,9 +246,8 @@ class _ChargeFormState extends ConsumerState<_ChargeForm> {
             for (final type in ExtraChargeType.values)
               DropdownMenuItem(value: type, child: Text(chargeTypeLabel(type))),
           ],
-          onChanged: _busy
-              ? null
-              : (value) => setState(() => _type = value ?? _type),
+          onChanged:
+              _busy ? null : (value) => setState(() => _type = value ?? _type),
         ),
         fieldGap,
         TextFormField(
@@ -299,7 +299,8 @@ class _ChargeFormState extends ConsumerState<_ChargeForm> {
                   child: Text(package.name),
                 ),
             ],
-            onChanged: _busy ? null : (value) => setState(() => _packageId = value),
+            onChanged:
+                _busy ? null : (value) => setState(() => _packageId = value),
           ),
         fieldGap,
         TextFormField(

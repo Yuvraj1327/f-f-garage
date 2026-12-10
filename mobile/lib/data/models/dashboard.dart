@@ -21,7 +21,8 @@ class AdminDashboard {
     };
     for (final entry in raw.entries) {
       final count = entry.value;
-      if (count is! int) throw const FormatException('status count must be a number');
+      if (count is! int)
+        throw const FormatException('status count must be a number');
       // A status this app version does not know is still part of the total.
       for (final status in BookingStatus.values) {
         if (status.apiValue == entry.key) counts[status] = count;

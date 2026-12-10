@@ -159,7 +159,8 @@ class AdminBillCard extends ConsumerWidget {
             ],
             for (final refund in bill.refunds)
               SummaryRow(
-                label: 'Refund${refund.note == null ? '' : ' (${refund.note})'}',
+                label:
+                    'Refund${refund.note == null ? '' : ' (${refund.note})'}',
                 value: formatMoney(refund.amount),
               ),
           ],
@@ -180,7 +181,8 @@ class _RefundDialog extends StatefulWidget {
 
 class _RefundDialogState extends State<_RefundDialog> {
   final _formKey = GlobalKey<FormState>();
-  late final _amount = TextEditingController(text: widget.max.toStringAsFixed(2));
+  late final _amount =
+      TextEditingController(text: widget.max.toStringAsFixed(2));
   final _note = TextEditingController();
 
   @override
@@ -206,7 +208,8 @@ class _RefundDialogState extends State<_RefundDialog> {
             TextFormField(
               key: const ValueKey('refund-amount'),
               controller: _amount,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
               validator: (v) {
                 final value = double.tryParse((v ?? '').trim());
                 if (value == null || value <= 0) return 'Enter the amount';

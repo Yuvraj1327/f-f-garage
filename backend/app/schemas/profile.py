@@ -51,6 +51,8 @@ class ProfileOut(BaseModel):
     phone: str | None = None
     email: str | None = None
     driver_login_id: str | None = None
+    # Link to the profile picture (our own storage). Set only through /profiles/me/photo.
+    avatar_url: str | None = None
     is_active: bool
     created_at: datetime
     updated_at: datetime

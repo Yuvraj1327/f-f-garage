@@ -277,13 +277,15 @@ class UnconfiguredAuthGateway implements AuthGateway {
     required String email,
     required String password,
     required Map<String, dynamic> metadata,
-  }) async => throw AuthFailure.notConfigured;
+  }) async =>
+      throw AuthFailure.notConfigured;
 
   @override
   Future<void> signInWithPassword({
     required String email,
     required String password,
-  }) async => throw AuthFailure.notConfigured;
+  }) async =>
+      throw AuthFailure.notConfigured;
 
   @override
   Future<GoogleSignInResult> signInWithGoogle() async =>
@@ -294,7 +296,8 @@ class UnconfiguredAuthGateway implements AuthGateway {
     required String email,
     required String currentPassword,
     required String newPassword,
-  }) async => throw AuthFailure.notConfigured;
+  }) async =>
+      throw AuthFailure.notConfigured;
 
   @override
   Future<String?> refreshAccessToken() async => null;

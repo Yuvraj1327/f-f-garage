@@ -10,6 +10,7 @@ class UserProfile {
     this.phone,
     this.email,
     this.driverLoginId,
+    this.avatarUrl,
     this.createdAt,
   });
 
@@ -27,6 +28,7 @@ class UserProfile {
       phone: _optionalString(json, 'phone'),
       email: _optionalString(json, 'email'),
       driverLoginId: _optionalString(json, 'driver_login_id'),
+      avatarUrl: _optionalString(json, 'avatar_url'),
       createdAt: DateTime.tryParse(_optionalString(json, 'created_at') ?? ''),
     );
   }
@@ -41,6 +43,9 @@ class UserProfile {
   /// Only set for drivers.
   final String? driverLoginId;
 
+  /// Link to the profile picture, or null when there is none.
+  final String? avatarUrl;
+
   /// When the account was created (null if the server did not say).
   final DateTime? createdAt;
 
@@ -53,7 +58,13 @@ class UserProfile {
     return driverLoginId ?? email ?? 'there';
   }
 
-  UserProfile copyWith({String? fullName, String? phone}) {
+  /// [clearAvatar] removes the picture (a null [avatarUrl] means "unchanged").
+  UserProfile copyWith({
+    String? fullName,
+    String? phone,
+    String? avatarUrl,
+    bool clearAvatar = false,
+  }) {
     return UserProfile(
       id: id,
       role: role,
@@ -62,6 +73,7 @@ class UserProfile {
       phone: phone ?? this.phone,
       email: email,
       driverLoginId: driverLoginId,
+      avatarUrl: clearAvatar ? null : (avatarUrl ?? this.avatarUrl),
       createdAt: createdAt,
     );
   }
@@ -71,7 +83,8 @@ class UserProfile {
     if (value is String && value.isNotEmpty) {
       return value;
     }
-    throw FormatException('Expected "$key" to be a non-empty string, got $value');
+    throw FormatException(
+        'Expected "$key" to be a non-empty string, got $value');
   }
 
   static String? _optionalString(Map<String, dynamic> json, String key) {
