@@ -133,7 +133,8 @@ void main() {
       harness.gateway.hasStoredSession = false;
       await harness.pump(tester);
 
-      await tapText(tester, 'Driver & Admin Login');
+      await tester.tap(find.byKey(const ValueKey('staff-login-link')));
+      await tester.pumpAndSettle();
       expect(find.text('Driver & Admin Login'), findsOneWidget);
 
       await enter(tester, 'Driver ID or email', 'admin@example.com');
@@ -152,7 +153,8 @@ void main() {
       harness.gateway.hasStoredSession = false;
       await harness.pump(tester);
 
-      await tapText(tester, 'Driver & Admin Login');
+      await tester.tap(find.byKey(const ValueKey('staff-login-link')));
+      await tester.pumpAndSettle();
       await enter(tester, 'Driver ID or email', 'user@example.com');
       await enter(tester, 'Password', 'secret-pass-1');
       await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));

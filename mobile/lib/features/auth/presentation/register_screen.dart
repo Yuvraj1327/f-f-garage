@@ -130,7 +130,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   textCapitalization: TextCapitalization.words,
                   autofillHints: const [AutofillHints.name],
                   validator: Validators.fullName,
-                  decoration: const InputDecoration(labelText: 'Full name'),
+                  decoration: const InputDecoration(
+                    labelText: 'Full name',
+                    prefixIcon: Icon(Icons.person_outline),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -141,7 +144,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   autofillHints: const [AutofillHints.email],
                   autocorrect: false,
                   validator: Validators.email,
-                  decoration: const InputDecoration(labelText: 'Email'),
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    prefixIcon: Icon(Icons.mail_outline),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -153,6 +159,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   validator: Validators.phone,
                   decoration: const InputDecoration(
                     labelText: 'Mobile number',
+                    prefixIcon: Icon(Icons.phone_outlined),
                     prefixText: '+91 ',
                   ),
                 ),

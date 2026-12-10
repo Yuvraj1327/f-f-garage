@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../app/router/app_routes.dart';
 import '../../../core/network/auth_failure.dart';
 import '../../../core/utils/validators.dart';
 import '../providers/auth_controller.dart';
@@ -40,7 +38,9 @@ class _StaffLoginScreenState extends ConsumerState<StaffLoginScreen> {
     if (text.isEmpty) {
       return 'Enter your driver ID or email';
     }
-    return text.contains('@') ? Validators.email(text) : Validators.driverId(text);
+    return text.contains('@')
+        ? Validators.email(text)
+        : Validators.driverId(text);
   }
 
   Future<void> _submit() async {
@@ -72,7 +72,7 @@ class _StaffLoginScreenState extends ConsumerState<StaffLoginScreen> {
       title: 'Driver & Admin Login',
       subtitle: 'Sign in with the driver ID or email and password the garage '
           'gave you.',
-      showBack: true,
+      roleToggle: AuthRoleToggle(staffSelected: true, enabled: !_busy),
       children: [
         if (notice != null && _error == null)
           MessageBanner(message: notice, isError: false),
@@ -96,6 +96,7 @@ class _StaffLoginScreenState extends ConsumerState<StaffLoginScreen> {
                   validator: _validateIdentifier,
                   decoration: const InputDecoration(
                     labelText: 'Driver ID or email',
+                    prefixIcon: Icon(Icons.badge_outlined),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -107,15 +108,15 @@ class _StaffLoginScreenState extends ConsumerState<StaffLoginScreen> {
                   onSubmitted: _submit,
                 ),
                 const SizedBox(height: 24),
-                BusyButton(label: 'Sign in', busy: _busy, onPressed: _submit),
+                BusyButton(
+                  label: 'Sign in',
+                  busy: _busy,
+                  onPressed: _submit,
+                  trailingIcon: Icons.arrow_forward,
+                ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 8),
-        TextButton(
-          onPressed: _busy ? null : () => context.go(AppRoutes.login),
-          child: const Text('I am a customer'),
         ),
       ],
     );

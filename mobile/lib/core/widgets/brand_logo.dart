@@ -7,6 +7,7 @@ abstract final class BrandAssets {
   static const String logo = 'assets/images/logo.png';
   static const String scooter = 'assets/images/scooter.jpg';
   static const String bike = 'assets/images/bike.jpg';
+
   /// The picture behind every page header.
   static const String headerBg = 'assets/images/header_bg.jpg';
   static const String homeBanner = 'assets/images/home_banner.jpg';
@@ -18,6 +19,12 @@ abstract final class BrandAssets {
   /// Home promo sections: a mechanic servicing a motorcycle / a scooter.
   static const String promoBike = 'assets/images/promo_bike_service.jpg';
   static const String promoScooter = 'assets/images/promo_scooter_service.jpg';
+
+  /// Sign-in / sign-up pages: the blue wave across the top, and the banner
+  /// (Doorstep Service / Trusted Mechanics / Quick & Reliable + bike and
+  /// scooter) along the bottom.
+  static const String authTopWave = 'assets/images/auth_top_wave.jpg';
+  static const String authBottomBanner = 'assets/images/auth_bottom_banner.jpg';
 }
 
 /// The F&F Two Wheeler Garage logo, shown whole (never stretched or cropped) in

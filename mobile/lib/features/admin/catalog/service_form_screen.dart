@@ -547,227 +547,284 @@ class _ServiceFormState extends ConsumerState<_ServiceForm> {
           label: const Text('Preview'),
         ),
       ],
+      header: FormHeader(
+        title: editing ? 'Edit Service' : 'Add New Service',
+        subtitle: 'Create and manage a garage service for bikes and scooters',
+      ),
+      saveIcon: Icons.check_circle_outline,
       children: [
-        TextFormField(
-          controller: _name,
-          enabled: !locked,
-          textCapitalization: TextCapitalization.words,
-          textInputAction: TextInputAction.next,
-          validator: (v) =>
-              Validators.requiredText(v, label: 'service name', max: 80),
-          decoration: const InputDecoration(labelText: 'Service name'),
-        ),
-        fieldGap,
-        InputDecorator(
-          decoration: InputDecoration(
-            labelText: 'Vehicle type',
-            helperText: editing ? 'Cannot be changed after creation' : null,
-            border: InputBorder.none,
-          ),
-          child: SegmentedButton<VehicleType>(
-            showSelectedIcon: false,
-            segments: [
-              for (final type in VehicleType.values)
-                ButtonSegment(value: type, label: Text(vehicleLabel(type))),
-            ],
-            selected: {_vehicle},
-            onSelectionChanged: editing || locked
-                ? null
-                : (selection) => setState(() {
-                      _vehicle = selection.first;
-                      _models.clear();
-                    }),
-          ),
-        ),
-        fieldGap,
-        categories.when(
-          loading: () => const LinearProgressIndicator(),
-          error: (error, _) => MessageBanner(message: errorMessage(error)),
-          data: (all) {
-            final choices = [
-              for (final c in all)
-                if (c.isActive || c.id == _categoryId) c,
-            ];
-            _categoryId ??= _defaultCategory(choices);
-            return DropdownButtonFormField<String>(
-              key: const ValueKey('service-category'),
-              value:
-                  choices.any((c) => c.id == _categoryId) ? _categoryId : null,
-              isExpanded: true,
-              items: [
-                for (final c in choices)
-                  DropdownMenuItem(
-                    value: c.id,
-                    child: Text(
-                      c.isActive ? c.name : '${c.name} (off)',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-              ],
-              onChanged: locked ? null : (v) => setState(() => _categoryId = v),
-              validator: (v) => v == null ? 'Choose a category' : null,
+        FormSection(
+          icon: Icons.layers_outlined,
+          title: 'Basic Details',
+          subtitle: 'Service name, type and category',
+          children: [
+            TextFormField(
+              controller: _name,
+              enabled: !locked,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+              validator: (v) =>
+                  Validators.requiredText(v, label: 'service name', max: 80),
               decoration: const InputDecoration(
-                labelText: 'Category',
-                helperText: 'Decides where customers find it',
+                labelText: 'Service name',
+                prefixIcon: Icon(Icons.label_outline),
               ),
-            );
-          },
+            ),
+            fieldGap,
+            InputDecorator(
+              decoration: InputDecoration(
+                labelText: 'Vehicle type',
+                helperText: editing ? 'Cannot be changed after creation' : null,
+                border: InputBorder.none,
+              ),
+              child: SegmentedButton<VehicleType>(
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(
+                  selectedBackgroundColor:
+                      Theme.of(context).colorScheme.primary,
+                  selectedForegroundColor: Colors.white,
+                ),
+                segments: [
+                  for (final type in VehicleType.values)
+                    ButtonSegment(
+                      value: type,
+                      label: Text(vehicleLabel(type)),
+                      icon: Icon(
+                        type == VehicleType.bike
+                            ? Icons.two_wheeler
+                            : Icons.electric_scooter,
+                      ),
+                    ),
+                ],
+                selected: {_vehicle},
+                onSelectionChanged: editing || locked
+                    ? null
+                    : (selection) => setState(() {
+                          _vehicle = selection.first;
+                          _models.clear();
+                        }),
+              ),
+            ),
+            fieldGap,
+            categories.when(
+              loading: () => const LinearProgressIndicator(),
+              error: (error, _) => MessageBanner(message: errorMessage(error)),
+              data: (all) {
+                final choices = [
+                  for (final c in all)
+                    if (c.isActive || c.id == _categoryId) c,
+                ];
+                _categoryId ??= _defaultCategory(choices);
+                return DropdownButtonFormField<String>(
+                  key: const ValueKey('service-category'),
+                  value: choices.any((c) => c.id == _categoryId)
+                      ? _categoryId
+                      : null,
+                  isExpanded: true,
+                  items: [
+                    for (final c in choices)
+                      DropdownMenuItem(
+                        value: c.id,
+                        child: Text(
+                          c.isActive ? c.name : '${c.name} (off)',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged:
+                      locked ? null : (v) => setState(() => _categoryId = v),
+                  validator: (v) => v == null ? 'Choose a category' : null,
+                  decoration: const InputDecoration(
+                    labelText: 'Category',
+                    helperText: 'Decides where customers find it',
+                    prefixIcon: Icon(Icons.grid_view_outlined),
+                  ),
+                );
+              },
+            ),
+            fieldGap,
+            TextFormField(
+              key: const ValueKey('service-badge'),
+              controller: _badge,
+              enabled: !locked,
+              maxLength: 24,
+              decoration: const InputDecoration(
+                labelText: 'Offer label (optional)',
+                helperText: 'e.g. Trending, 20% OFF, Best value',
+                prefixIcon: Icon(Icons.local_offer_outlined),
+              ),
+            ),
+            fieldGap,
+            TextFormField(
+              key: const ValueKey('service-short'),
+              controller: _short,
+              enabled: !locked,
+              maxLength: 140,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Short description (optional)',
+                helperText: 'One line shown on the list card',
+                prefixIcon: Icon(Icons.notes),
+              ),
+            ),
+            fieldGap,
+            TextFormField(
+              key: const ValueKey('service-description'),
+              controller: _description,
+              enabled: !locked,
+              minLines: 3,
+              maxLines: 8,
+              textCapitalization: TextCapitalization.sentences,
+              validator: (v) =>
+                  Validators.optionalText(v, label: 'description', max: 1000),
+              decoration: const InputDecoration(
+                labelText: 'Full description (optional)',
+                alignLabelWithHint: true,
+                prefixIcon: Icon(Icons.description_outlined),
+              ),
+            ),
+          ],
         ),
         fieldGap,
-        TextFormField(
-          key: const ValueKey('service-badge'),
-          controller: _badge,
-          enabled: !locked,
-          maxLength: 24,
-          decoration: const InputDecoration(
-            labelText: 'Offer label (optional)',
-            helperText: 'e.g. Trending, 20% OFF, Best value',
-          ),
+        FormSection(
+          icon: Icons.image_outlined,
+          title: 'Service Images',
+          subtitle: 'Add banner, thumbnail and part images',
+          children: [
+            ServiceImageSlot(
+              idKey: 'banner',
+              title: 'Banner',
+              helper: 'Wide picture at the top of the details page (16:9).',
+              aspectRatio: 16 / 9,
+              url: _banner,
+              uploading: _uploading == ServiceImageKind.banner.name,
+              enabled: !locked,
+              onPick: _setBanner,
+              onRemove: () {
+                _drop(_banner);
+                setState(() => _banner = null);
+              },
+            ),
+            const SizedBox(height: 16),
+            ServiceImageSlot(
+              idKey: 'thumbnail',
+              title: 'Thumbnail',
+              helper: 'Square picture for lists (1:1).',
+              aspectRatio: 1,
+              url: _thumbnail,
+              uploading: _uploading == ServiceImageKind.thumbnail.name,
+              enabled: !locked,
+              onPick: _setThumbnail,
+              onRemove: () {
+                _drop(_thumbnail);
+                setState(() => _thumbnail = null);
+              },
+            ),
+            const SizedBox(height: 16),
+            PartImagesField(
+              urls: _parts,
+              max: _maxPartImages,
+              uploading: _uploading == ServiceImageKind.part.name,
+              enabled: !locked,
+              onPick: _addPart,
+              onRemove: (i) {
+                _drop(_parts[i]);
+                setState(() => _parts = [..._parts]..removeAt(i));
+              },
+            ),
+          ],
         ),
         fieldGap,
-        TextFormField(
-          key: const ValueKey('service-short'),
-          controller: _short,
-          enabled: !locked,
-          maxLength: 140,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            labelText: 'Short description (optional)',
-            helperText: 'One line shown on the list card',
-          ),
-        ),
-        fieldGap,
-        TextFormField(
-          key: const ValueKey('service-description'),
-          controller: _description,
-          enabled: !locked,
-          minLines: 3,
-          maxLines: 8,
-          textCapitalization: TextCapitalization.sentences,
-          validator: (v) =>
-              Validators.optionalText(v, label: 'description', max: 1000),
-          decoration: const InputDecoration(
-            labelText: 'Full description (optional)',
-            alignLabelWithHint: true,
-          ),
-        ),
-        const SizedBox(height: 24),
-        Text('Pictures', style: textTheme.titleMedium),
-        const SizedBox(height: 12),
-        ServiceImageSlot(
-          idKey: 'banner',
-          title: 'Banner',
-          helper: 'Wide picture at the top of the details page (16:9).',
-          aspectRatio: 16 / 9,
-          url: _banner,
-          uploading: _uploading == ServiceImageKind.banner.name,
-          enabled: !locked,
-          onPick: _setBanner,
-          onRemove: () {
-            _drop(_banner);
-            setState(() => _banner = null);
-          },
-        ),
-        const SizedBox(height: 16),
-        ServiceImageSlot(
-          idKey: 'thumbnail',
-          title: 'Thumbnail',
-          helper: 'Square picture for lists (1:1).',
-          aspectRatio: 1,
-          url: _thumbnail,
-          uploading: _uploading == ServiceImageKind.thumbnail.name,
-          enabled: !locked,
-          onPick: _setThumbnail,
-          onRemove: () {
-            _drop(_thumbnail);
-            setState(() => _thumbnail = null);
-          },
-        ),
-        const SizedBox(height: 16),
-        PartImagesField(
-          urls: _parts,
-          max: _maxPartImages,
-          uploading: _uploading == ServiceImageKind.part.name,
-          enabled: !locked,
-          onPick: _addPart,
-          onRemove: (i) {
-            _drop(_parts[i]);
-            setState(() => _parts = [..._parts]..removeAt(i));
-          },
-        ),
-        const SizedBox(height: 24),
-        Text('Price and what is included', style: textTheme.titleMedium),
-        const SizedBox(height: 12),
         if (_hasPackageSection)
           PackageFields(
             draft: _pkg,
             busy: locked,
             showName: false,
             showOrderAndActive: false,
+            sectioned: true,
           )
         else
-          Text(
-            'This service has several packages. Edit their prices and '
-            'inclusions from the service page.',
-            key: const ValueKey('multi-package-note'),
-            style: textTheme.bodyMedium,
-          ),
-        const SizedBox(height: 24),
-        Text('Works with', style: textTheme.titleMedium),
-        Text(
-          'Leave empty if every ${vehicleLabel(_vehicle).toLowerCase()} can '
-          'have this service.',
-          style: textTheme.bodySmall,
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            for (final make in {...vehicleMakes(), ..._makes}.toList()..sort())
-              FilterChip(
-                key: ValueKey('make-$make'),
-                label: Text(make),
-                selected: _makes.contains(make),
-                onSelected: locked
-                    ? null
-                    : (on) => setState(() {
-                          on ? _makes.add(make) : _makes.remove(make);
-                        }),
+          FormSection(
+            icon: Icons.currency_rupee,
+            title: 'Pricing & Charges',
+            children: [
+              Text(
+                'This service has several packages. Edit their prices and '
+                'inclusions from the service page.',
+                key: const ValueKey('multi-package-note'),
+                style: textTheme.bodyMedium,
               ),
+            ],
+          ),
+        fieldGap,
+        FormSection(
+          icon: Icons.two_wheeler,
+          title: 'Works With',
+          subtitle: 'Select the brands or models this service supports',
+          children: [
+            Text(
+              'Leave empty if every ${vehicleLabel(_vehicle).toLowerCase()} can '
+              'have this service.',
+              style: textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final make
+                    in {...vehicleMakes(), ..._makes}.toList()..sort())
+                  FilterChip(
+                    key: ValueKey('make-$make'),
+                    label: Text(make),
+                    selected: _makes.contains(make),
+                    onSelected: locked
+                        ? null
+                        : (on) => setState(() {
+                              on ? _makes.add(make) : _makes.remove(make);
+                            }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const ValueKey('pick-models'),
+              onPressed: locked ? null : _pickModels,
+              icon: const Icon(Icons.two_wheeler),
+              label: Text(
+                _models.isEmpty
+                    ? 'Choose models (all models)'
+                    : 'Models: ${_models.length} chosen',
+              ),
+            ),
           ],
         ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          key: const ValueKey('pick-models'),
-          onPressed: locked ? null : _pickModels,
-          icon: const Icon(Icons.two_wheeler),
-          label: Text(
-            _models.isEmpty
-                ? 'Choose models (all models)'
-                : 'Models: ${_models.length} chosen',
-          ),
-        ),
-        const SizedBox(height: 24),
-        Text('Availability', style: textTheme.titleMedium),
         fieldGap,
-        TextFormField(
-          controller: _order,
-          enabled: !locked,
-          keyboardType: TextInputType.number,
-          validator: Validators.displayOrder,
-          decoration: const InputDecoration(
-            labelText: 'Display order',
-            helperText: 'Lower numbers are listed first',
-          ),
-        ),
-        SwitchListTile(
-          key: const ValueKey('service-active'),
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Visible to customers'),
-          subtitle: const Text('Switch off to hide it without deleting'),
-          value: _active,
-          onChanged: locked ? null : (v) => setState(() => _active = v),
+        FormSection(
+          icon: Icons.calendar_month_outlined,
+          title: 'Availability',
+          subtitle: 'Manage service display and order',
+          children: [
+            TextFormField(
+              controller: _order,
+              enabled: !locked,
+              keyboardType: TextInputType.number,
+              validator: Validators.displayOrder,
+              decoration: const InputDecoration(
+                labelText: 'Display order',
+                helperText: 'Lower numbers are listed first',
+                prefixIcon: Icon(Icons.tag),
+              ),
+            ),
+            SwitchListTile(
+              key: const ValueKey('service-active'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Visible to customers'),
+              subtitle: const Text('Switch off to hide it without deleting'),
+              value: _active,
+              onChanged: locked ? null : (v) => setState(() => _active = v),
+            ),
+          ],
         ),
       ],
     );

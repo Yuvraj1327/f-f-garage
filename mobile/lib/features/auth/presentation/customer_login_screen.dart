@@ -88,6 +88,7 @@ class _CustomerLoginScreenState extends ConsumerState<CustomerLoginScreen> {
     return AuthScaffold(
       title: 'Welcome back',
       subtitle: 'Sign in to book doorstep servicing for your bike or scooter.',
+      roleToggle: AuthRoleToggle(staffSelected: false, enabled: !_busy),
       children: [
         if (notice != null && _error == null)
           MessageBanner(message: notice, isError: false),
@@ -106,7 +107,10 @@ class _CustomerLoginScreenState extends ConsumerState<CustomerLoginScreen> {
                   autofillHints: const [AutofillHints.email],
                   autocorrect: false,
                   validator: Validators.email,
-                  decoration: const InputDecoration(labelText: 'Email'),
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    prefixIcon: Icon(Icons.mail_outline),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 PasswordField(
@@ -117,7 +121,12 @@ class _CustomerLoginScreenState extends ConsumerState<CustomerLoginScreen> {
                   onSubmitted: _submit,
                 ),
                 const SizedBox(height: 24),
-                BusyButton(label: 'Sign in', busy: _busy, onPressed: _submit),
+                BusyButton(
+                  label: 'Sign in',
+                  busy: _busy,
+                  onPressed: _submit,
+                  trailingIcon: Icons.arrow_forward,
+                ),
               ],
             ),
           ),
@@ -127,11 +136,6 @@ class _CustomerLoginScreenState extends ConsumerState<CustomerLoginScreen> {
         TextButton(
           onPressed: _busy ? null : () => context.go(AppRoutes.register),
           child: const Text('New here? Create an account'),
-        ),
-        TextButton(
-          key: const ValueKey('staff-login-link'),
-          onPressed: _busy ? null : () => context.go(AppRoutes.staffLogin),
-          child: const Text('Driver & Admin Login'),
         ),
       ],
     );

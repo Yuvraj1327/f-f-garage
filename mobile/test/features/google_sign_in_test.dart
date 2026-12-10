@@ -65,7 +65,7 @@ void main() {
         (tester) async {
       await tester.pumpWidget(_app(gateway, customer()));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Driver & Admin Login'));
+      await tester.tap(find.byKey(const ValueKey('staff-login-link')));
       await tester.pumpAndSettle();
       expect(find.text('Driver & Admin Login'), findsWidgets);
       expect(find.text('Continue with Google'), findsNothing);

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../core/widgets/brand_logo.dart';
 import '../../auth/presentation/sign_out.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../auth/providers/auth_controller.dart';
@@ -279,16 +280,8 @@ class _SidebarHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final mark = Container(
-      width: collapsed ? 40 : 52,
-      height: collapsed ? 40 : 52,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(collapsed ? 12 : 16),
-      ),
-      child: Icon(Icons.two_wheeler,
-          size: collapsed ? 24 : 30, color: scheme.primary),
-    );
+    // The main F&F logo (a blue rounded square with transparent corners).
+    final mark = BrandLogo(size: collapsed ? 40 : 52);
     if (collapsed) {
       return Container(
         height: 64,

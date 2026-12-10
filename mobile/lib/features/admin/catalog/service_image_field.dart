@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/media/image_picker_service.dart';
@@ -48,7 +50,7 @@ class ServiceImageSlot extends StatelessWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: ColoredBox(
-                color: scheme.surfaceContainerHighest,
+                color: scheme.primaryContainer.withValues(alpha: 0.25),
                 child: uploading
                     ? const Center(child: CircularProgressIndicator())
                     : has
@@ -60,8 +62,11 @@ class ServiceImageSlot extends StatelessWidget {
                               child: Icon(Icons.broken_image_outlined),
                             ),
                           )
-                        : const Center(
-                            child: Icon(Icons.image_outlined, size: 36),
+                        : _EmptyTile(
+                            label: 'Add $title',
+                            hint: aspectRatio == 1
+                                ? '1:1 (e.g. 512 × 512)'
+                                : '16:9 (e.g. 1280 × 720)',
                           ),
               ),
             ),
@@ -198,4 +203,74 @@ class PartImagesField extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The empty picture tile: a dashed blue frame with an icon and a hint.
+class _EmptyTile extends StatelessWidget {
+  const _EmptyTile({required this.label, required this.hint});
+
+  final String label;
+  final String hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return CustomPaint(
+      painter: _DashedBorder(color: scheme.primary.withValues(alpha: 0.6)),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.add_photo_alternate_outlined,
+                    size: 32, color: scheme.primary),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  style: textTheme.labelLarge?.copyWith(color: scheme.primary),
+                ),
+                Text(hint, style: textTheme.bodySmall),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedBorder extends CustomPainter {
+  const _DashedBorder({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(1),
+          const Radius.circular(12),
+        ),
+      );
+    for (final metric in path.computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += 10) {
+        canvas.drawPath(
+          metric.extractPath(d, math.min(d + 6, metric.length)),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorder old) => old.color != color;
 }

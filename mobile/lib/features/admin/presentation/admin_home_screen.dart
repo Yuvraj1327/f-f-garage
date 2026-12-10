@@ -81,7 +81,10 @@ class AdminHomeScreen extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 children: [
                   _WelcomeRow(
-                    who: profile?.email ?? profile?.displayName ?? 'admin',
+                    // The name only, never the e-mail address.
+                    who: (profile?.fullName?.trim().isNotEmpty ?? false)
+                        ? profile!.fullName!.trim()
+                        : 'Admin',
                   ),
                   const SizedBox(height: 16),
                   const AdminHeroCarousel(),
@@ -136,7 +139,7 @@ class AdminHomeScreen extends ConsumerWidget {
   }
 }
 
-/// "Welcome back," with the admin's e-mail, and the Admin role pill.
+/// "Welcome back," with the admin's name, and the Admin role pill.
 class _WelcomeRow extends StatelessWidget {
   const _WelcomeRow({required this.who});
 

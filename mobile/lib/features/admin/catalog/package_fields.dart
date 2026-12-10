@@ -191,12 +191,17 @@ class PackageFields extends StatefulWidget {
     required this.busy,
     this.showName = true,
     this.showOrderAndActive = true,
+    this.sectioned = false,
   });
 
   final PackageDraft draft;
   final bool busy;
   final bool showName;
   final bool showOrderAndActive;
+
+  /// Lay the fields out as two cards ("Pricing & Charges" and "Service
+  /// Details") with paired fields, as in the service editor.
+  final bool sectioned;
 
   @override
   State<PackageFields> createState() => _PackageFieldsState();
@@ -209,6 +214,9 @@ class _PackageFieldsState extends State<PackageFields> {
   @override
   Widget build(BuildContext context) {
     const number = TextInputType.numberWithOptions(decimal: true);
+    if (widget.sectioned) {
+      return _sectioned(number);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -422,6 +430,221 @@ class _PackageFieldsState extends State<PackageFields> {
             onChanged: off ? null : (v) => setState(() => d.active = v),
           ),
         ],
+      ],
+    );
+  }
+
+  // ---- the two-card layout used by the service editor ------------------------------
+  Widget _sectioned(TextInputType number) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FormSection(
+          icon: Icons.currency_rupee,
+          title: 'Pricing & Charges',
+          subtitle: 'Set service price and related charges',
+          children: [
+            FieldPair(
+              left: TextFormField(
+                controller: d.price,
+                enabled: !off,
+                keyboardType: number,
+                textInputAction: TextInputAction.next,
+                validator: Validators.price,
+                decoration: const InputDecoration(
+                  labelText: 'Price',
+                  helperText: 'After any discount',
+                  prefixText: '₹ ',
+                ),
+              ),
+              right: TextFormField(
+                key: const ValueKey('package-original'),
+                controller: d.original,
+                enabled: !off,
+                keyboardType: number,
+                validator: d.validateOriginal,
+                decoration: const InputDecoration(
+                  labelText: 'Original price (optional)',
+                  helperText: 'Shown crossed out',
+                  prefixText: '₹ ',
+                ),
+              ),
+            ),
+            fieldGap,
+            FieldPair(
+              left: TextFormField(
+                key: const ValueKey('package-advance'),
+                controller: d.advance,
+                enabled: !off,
+                keyboardType: number,
+                validator: d.validateAdvance,
+                decoration: const InputDecoration(
+                  labelText: 'Advance payment (optional)',
+                  helperText: 'Empty = garage default',
+                  suffixText: '%',
+                ),
+              ),
+              right: TextFormField(
+                key: const ValueKey('package-labour'),
+                controller: d.labour,
+                enabled: !off,
+                keyboardType: number,
+                validator: d.validateLabour,
+                decoration: const InputDecoration(
+                  labelText: 'Labour charge (optional)',
+                  helperText: 'Labour part of the price',
+                  prefixText: '₹ ',
+                ),
+              ),
+            ),
+          ],
+        ),
+        fieldGap,
+        FormSection(
+          icon: Icons.settings_outlined,
+          title: 'Service Details',
+          subtitle: 'Duration, warranty and service info',
+          children: [
+            FieldPair(
+              left: TextFormField(
+                controller: d.duration,
+                enabled: !off,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+                validator: Validators.optionalDuration,
+                decoration: const InputDecoration(
+                  labelText: 'Estimated duration (optional)',
+                  suffixText: 'min',
+                  prefixIcon: Icon(Icons.schedule),
+                ),
+              ),
+              right: TextFormField(
+                key: const ValueKey('package-warranty'),
+                controller: d.warranty,
+                enabled: !off,
+                keyboardType: TextInputType.number,
+                validator: d.validateWarranty,
+                decoration: const InputDecoration(
+                  labelText: 'Warranty (optional)',
+                  suffixText: 'days',
+                  prefixIcon: Icon(Icons.verified_user_outlined),
+                ),
+              ),
+            ),
+            fieldGap,
+            TextFormField(
+              key: const ValueKey('package-repeat'),
+              controller: d.repeat,
+              enabled: !off,
+              keyboardType: TextInputType.number,
+              validator: d.validateRepeat,
+              decoration: const InputDecoration(
+                labelText: 'Repeat interval (optional)',
+                helperText: 'How often the service is worth repeating',
+                suffixText: 'days',
+                prefixIcon: Icon(Icons.autorenew),
+              ),
+            ),
+            fieldGap,
+            TextFormField(
+              controller: d.description,
+              enabled: !off,
+              minLines: 2,
+              maxLines: 4,
+              textCapitalization: TextCapitalization.sentences,
+              validator: (v) =>
+                  Validators.optionalText(v, label: 'description', max: 1000),
+              decoration:
+                  const InputDecoration(labelText: 'Description (optional)'),
+            ),
+            fieldGap,
+            TextFormField(
+              key: const ValueKey('package-inclusions'),
+              controller: d.inclusions,
+              enabled: !off,
+              minLines: 3,
+              maxLines: 8,
+              textCapitalization: TextCapitalization.sentences,
+              validator: (_) => d._validateList(d.inclusions, 30),
+              decoration: const InputDecoration(
+                labelText: 'What is included (one per line)',
+                alignLabelWithHint: true,
+                prefixIcon: Icon(Icons.check),
+              ),
+            ),
+            fieldGap,
+            TextFormField(
+              key: const ValueKey('package-parts'),
+              controller: d.parts,
+              enabled: !off,
+              minLines: 2,
+              maxLines: 6,
+              textCapitalization: TextCapitalization.sentences,
+              validator: (_) => d._validateList(d.parts, 30),
+              decoration: const InputDecoration(
+                labelText: 'Parts included (one per line)',
+                alignLabelWithHint: true,
+                prefixIcon: Icon(Icons.two_wheeler),
+              ),
+            ),
+            fieldGap,
+            TextFormField(
+              key: const ValueKey('package-exclusions'),
+              controller: d.exclusions,
+              enabled: !off,
+              minLines: 2,
+              maxLines: 6,
+              textCapitalization: TextCapitalization.sentences,
+              validator: (_) => d._validateList(d.exclusions, 30),
+              decoration: const InputDecoration(
+                labelText: 'What is not included (one per line)',
+                alignLabelWithHint: true,
+                prefixIcon: Icon(Icons.close),
+              ),
+            ),
+            fieldGap,
+            DropdownButtonFormField<PartsPolicy>(
+              key: const ValueKey('package-parts-policy'),
+              value: d.partsPolicy,
+              isExpanded: true,
+              items: const [
+                DropdownMenuItem(
+                  value: PartsPolicy.serviceOnly,
+                  child: Text('Labour only (parts extra)'),
+                ),
+                DropdownMenuItem(
+                  value: PartsPolicy.partsIncluded,
+                  child: Text('Parts included'),
+                ),
+                DropdownMenuItem(
+                  value: PartsPolicy.partsExtra,
+                  child: Text('Parts charged extra'),
+                ),
+              ],
+              onChanged: off
+                  ? null
+                  : (value) => setState(
+                        () => d.partsPolicy = value ?? PartsPolicy.serviceOnly,
+                      ),
+              decoration: const InputDecoration(
+                labelText: 'Spare parts',
+                prefixIcon: Icon(Icons.inventory_2_outlined),
+              ),
+            ),
+            fieldGap,
+            TextFormField(
+              key: const ValueKey('package-parts-note'),
+              controller: d.partsNote,
+              enabled: !off,
+              maxLength: 300,
+              decoration: const InputDecoration(
+                labelText: 'Parts note (optional)',
+                helperText: 'Shown to the customer instead of the default text',
+                prefixIcon: Icon(Icons.info_outline),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }

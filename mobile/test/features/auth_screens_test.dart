@@ -106,7 +106,7 @@ void main() {
     Future<void> openStaff(WidgetTester tester) async {
       await tester.pumpWidget(_app(gateway, profiles));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Driver & Admin Login'));
+      await tester.tap(find.byKey(const ValueKey('staff-login-link')));
       await tester.pumpAndSettle();
     }
 
@@ -117,13 +117,15 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('the customer screen has one bottom link for staff',
+    testWidgets('the customer screen has a Customer / Driver & Admin switch',
         (tester) async {
       useCustomer();
       await tester.pumpWidget(_app(gateway, profiles));
       await tester.pumpAndSettle();
 
-      expect(find.text('Driver & Admin Login'), findsOneWidget);
+      expect(find.byKey(const ValueKey('customer-tab')), findsOneWidget);
+      expect(find.byKey(const ValueKey('staff-login-link')), findsOneWidget);
+      expect(find.text('Driver & Admin'), findsOneWidget);
       expect(find.text('I am a driver'), findsNothing);
       expect(find.text('Admin sign in'), findsNothing);
       // Customer sign-in, sign-up and Google are unchanged.
@@ -200,12 +202,12 @@ void main() {
       expect(gateway.lastEmail, isNull);
     });
 
-    testWidgets('"I am a customer" goes back to the customer login',
+    testWidgets('the Customer tab goes back to the customer login',
         (tester) async {
       useCustomer();
       await openStaff(tester);
 
-      await tester.tap(find.text('I am a customer'));
+      await tester.tap(find.byKey(const ValueKey('customer-tab')));
       await tester.pumpAndSettle();
 
       expect(find.text('Welcome back'), findsOneWidget);

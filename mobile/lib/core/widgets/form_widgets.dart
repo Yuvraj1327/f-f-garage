@@ -18,6 +18,8 @@ class FormPage extends StatelessWidget {
     this.error,
     this.saveLabel = 'Save',
     this.actions,
+    this.header,
+    this.saveIcon,
   });
 
   final String title;
@@ -28,6 +30,12 @@ class FormPage extends StatelessWidget {
   final String? error;
   final String saveLabel;
   final List<Widget>? actions;
+
+  /// Optional banner above the fields (title, subtitle, picture).
+  final Widget? header;
+
+  /// Optional icon before the Save label.
+  final IconData? saveIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -45,10 +53,16 @@ class FormPage extends StatelessWidget {
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 children: [
+                  if (header != null) ...[header!, const SizedBox(height: 16)],
                   if (error != null) MessageBanner(message: error!),
                   ...children,
                   const SizedBox(height: 24),
-                  BusyButton(label: saveLabel, busy: busy, onPressed: onSave),
+                  BusyButton(
+                    label: saveLabel,
+                    busy: busy,
+                    onPressed: onSave,
+                    leadingIcon: saveIcon,
+                  ),
                 ],
               ),
             ),
@@ -126,6 +140,151 @@ class InactiveBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text('Inactive', style: Theme.of(context).textTheme.labelSmall),
+    );
+  }
+}
+
+/// A titled card for a group of related form fields: a round icon, the title
+/// and a one-line hint on a tinted strip, then the fields below it.
+class FormSection extends StatelessWidget {
+  const FormSection({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    required this.children,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: scheme.outlineVariant),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F2563EB),
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            color: scheme.primaryContainer.withValues(alpha: 0.45),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: scheme.primaryContainer,
+                  child: Icon(icon, size: 20, color: scheme.primary),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      if (subtitle != null)
+                        Text(subtitle!, style: textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Two form fields side by side (they share the width equally).
+class FieldPair extends StatelessWidget {
+  const FieldPair({super.key, required this.left, required this.right});
+
+  final Widget left;
+  final Widget right;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: left),
+        const SizedBox(width: 12),
+        Expanded(child: right),
+      ],
+    );
+  }
+}
+
+/// The banner at the top of a long admin form: a title and a hint over a soft
+/// blue wave.
+class FormHeader extends StatelessWidget {
+  const FormHeader({super.key, required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: ExcludeSemantics(
+              child: Image.asset(
+                'assets/images/auth_top_wave.jpg',
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                errorBuilder: (context, error, stack) =>
+                    const SizedBox.shrink(),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 64, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 2),
+                Text(subtitle, style: textTheme.bodyMedium),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
